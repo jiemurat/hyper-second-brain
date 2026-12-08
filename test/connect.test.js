@@ -132,18 +132,18 @@ test('apply refuses the whole batch when one note cannot take the change, and wr
 test('a link is short when the name is unique, the full path from the Obsidian root when the name repeats in letter case or Unicode form', () => {
   const dir = project();
   const nfd = 'Café notes';
-  v(dir, '1 Projects/GREENHOUSE/Requirements.md', 'One.\n');
+  v(dir, '2 Areas/Home/PROJECTS/GREENHOUSE/Requirements.md', 'One.\n');
   v(dir, '2 Areas/Work/requirements.md', 'Two.\n');
   v(dir, `3 Resources/c/${nfd}.md`, 'Decomposed name.\n');
   v(dir, '3 Resources/c/Plan.md', 'Plan.\n');
   commit(dir);
   const r = run(dir, 'apply', '--changes', changes(dir, {
-    '3 Resources/c/Plan.md': { related: ['1 Projects/GREENHOUSE/Requirements.md', '[[Café notes]]'] },
+    '3 Resources/c/Plan.md': { related: ['2 Areas/Home/PROJECTS/GREENHOUSE/Requirements.md', '[[Café notes]]'] },
     '3 Resources/c/Café notes.md': { tags: ['type/plan'] },
   }));
   assert.equal(r.code, 0, r.out);
   const plan = read(dir, '3 Resources/c/Plan.md');
-  assert.ok(plan.includes('  - "[[vault/1 Projects/GREENHOUSE/Requirements]]"'), plan);
+  assert.ok(plan.includes('  - "[[vault/2 Areas/Home/PROJECTS/GREENHOUSE/Requirements]]"'), plan);
   assert.ok(plan.includes('  - "[[Café notes]]"'.normalize('NFC')), plan);
   assert.ok(fs.existsSync(path.join(dir, 'vault', `3 Resources/c/${nfd}.md`)), 'the file keeps its name on disk');
   const amb = run(dir, 'apply', '--changes', changes(dir, { '3 Resources/c/Plan.md': { up: ['Requirements'] } }));
@@ -151,7 +151,7 @@ test('a link is short when the name is unique, the full path from the Obsidian r
   assert.match(amb.json.refused[0].reason, /fits 2 files/);
   // the Obsidian vault is the vault folder itself: paths start there
   const inner = project({ obsidianAt: 'vault' });
-  v(inner, '1 Projects/A/Notes.md', 'x\n');
+  v(inner, '2 Areas/Home/PROJECTS/A/Notes.md', 'x\n');
   v(inner, '2 Areas/B/Notes.md', 'y\n');
   v(inner, '2 Areas/B/Main.md', 'z\n');
   commit(inner);
@@ -210,9 +210,9 @@ test('moc creates a map with short aliases, and a later run only adds what it la
 
 test('check finds the gaps and passes once they are filled; the text is compared with the base commit', () => {
   const dir = project();
-  v(dir, '1 Projects/SHED/Plan.md', '# Plan\n\nBuild it.\n');
-  v(dir, '1 Projects/SHED/Quote.md', '---\ntags:\n  - type/quote\nup: [[Plan]]\n---\nA quote.\n');
-  v(dir, '1 Projects/SHED/_about.md', '# SHED\n\n## Entry points\n\nNone.\n');
+  v(dir, '2 Areas/Home/PROJECTS/SHED/Plan.md', '# Plan\n\nBuild it.\n');
+  v(dir, '2 Areas/Home/PROJECTS/SHED/Quote.md', '---\ntags:\n  - type/quote\nup: [[Plan]]\n---\nA quote.\n');
+  v(dir, '2 Areas/Home/PROJECTS/SHED/_about.md', '# SHED\n\n## Entry points\n\nNone.\n');
   v(dir, '2 Areas/Old/_about.md', '# Old\n');
   const base = commit(dir);
   let r = run(dir, 'check', '--base', base);
@@ -222,24 +222,24 @@ test('check finds the gaps and passes once they are filled; the text is compared
   assert.equal(count(r, 'up-missing'), 1);
   assert.equal(count(r, 'link-unquoted'), 1);
   // fill the gaps with the script, then a MOC that the folder's _about.md does not name yet
-  r = run(dir, 'moc', '--spec', spec(dir, { path: '1 Projects/SHED/MOC - Shed.md', intro: 'The shed.', up: ['1 Projects/SHED/_about.md'], groups: [{ heading: 'Plan', links: ['Plan'] }] }));
+  r = run(dir, 'moc', '--spec', spec(dir, { path: '2 Areas/Home/PROJECTS/SHED/MOC - Shed.md', intro: 'The shed.', up: ['2 Areas/Home/PROJECTS/SHED/_about.md'], groups: [{ heading: 'Plan', links: ['Plan'] }] }));
   assert.equal(r.code, 0, r.out);
   r = run(dir, 'apply', '--changes', changes(dir, {
-    '1 Projects/SHED/Plan.md': { tags: ['type/plan'], up: ['MOC - Shed'] },
-    '1 Projects/SHED/Quote.md': { up: ['MOC - Shed'], remove: { up: ['Plan'] } },
+    '2 Areas/Home/PROJECTS/SHED/Plan.md': { tags: ['type/plan'], up: ['MOC - Shed'] },
+    '2 Areas/Home/PROJECTS/SHED/Quote.md': { up: ['MOC - Shed'], remove: { up: ['Plan'] } },
   }));
   assert.equal(r.code, 0, r.out);
   r = run(dir, 'check', '--base', base);
   assert.equal(count(r, 'moc-unreached'), 1, r.out);
   assert.equal(count(r, 'moc-member-missing'), 1, r.out);
-  fs.writeFileSync(path.join(dir, 'vault/1 Projects/SHED/_about.md'), '# SHED\n\n## Entry points\n\n- [[MOC - Shed]]\n');
-  r = run(dir, 'moc', '--spec', spec(dir, { path: '1 Projects/SHED/MOC - Shed.md', groups: [{ heading: 'Quotes', links: ['Quote'] }] }));
+  fs.writeFileSync(path.join(dir, 'vault/2 Areas/Home/PROJECTS/SHED/_about.md'), '# SHED\n\n## Entry points\n\n- [[MOC - Shed]]\n');
+  r = run(dir, 'moc', '--spec', spec(dir, { path: '2 Areas/Home/PROJECTS/SHED/MOC - Shed.md', groups: [{ heading: 'Quotes', links: ['Quote'] }] }));
   assert.equal(r.code, 0, r.out);
   r = run(dir, 'check', '--base', base);
   assert.equal(r.code, 0, r.out);
   // a changed text, a moved note whose up still names the old folder's _about.md
-  fs.appendFileSync(path.join(dir, 'vault/1 Projects/SHED/Plan.md'), 'One more line.\n');
-  v(dir, '2 Areas/Old/Moved.md', '---\ntags:\n  - type/plan\nup:\n  - "[[vault/1 Projects/SHED/_about]]"\n---\nx\n');
+  fs.appendFileSync(path.join(dir, 'vault/2 Areas/Home/PROJECTS/SHED/Plan.md'), 'One more line.\n');
+  v(dir, '2 Areas/Old/Moved.md', '---\ntags:\n  - type/plan\nup:\n  - "[[vault/2 Areas/Home/PROJECTS/SHED/_about]]"\n---\nx\n');
   r = run(dir, 'check', '--base', base);
   assert.equal(count(r, 'body-changed'), 1, r.out);
   assert.equal(count(r, 'up-stale'), 1, r.out);

@@ -55,7 +55,7 @@ test('the search ignores the form of the apostrophe and the letter case, Cyrilli
 test('hits are ranked by how much they match, not by age; the age is given', () => {
   const dir = installed();
   const A = folderOf(dir, 'Archives');
-  const P = folderOf(dir, 'Projects');
+  const P = `${folderOf(dir, 'Areas')}/WORK/PROJECTS`;
   v(dir, `${A}/2024 churn study/Churn analysis.md`, '# Churn analysis\nChurn in the first 60 days, by onboarding time. Churn drops after onboarding calls.\n');
   v(dir, `${P}/Q3 report/Interview.md`, 'Alisher said churn is high.\n');
   age(dir, `${A}/2024 churn study/Churn analysis.md`, 400);

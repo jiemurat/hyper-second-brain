@@ -30,11 +30,12 @@ const exists = (dir, rel) => fs.existsSync(path.join(dir, rel));
 const added = (before, after) => Object.keys(after).filter((k) => !(k in before)).sort();
 const changed = (before, after) => Object.keys(before).filter((k) => after[k] !== before[k]).sort();
 
-test('an empty project gets the vault, the PARA folders, the rules file, project.md, the manifest and an AGENTS.md with the pointer', () => {
+test('an empty project gets the vault, the category folders, the Project List, the rules file, project.md, the manifest and an AGENTS.md with the pointer', () => {
   const dir = emptyProject();
   const r = run(dir);
   assert.equal(r.code, 0, r.out);
-  for (const f of ['0 Inbox', '1 Projects', '2 Areas', '3 Resources', '4 Archives']) assert.ok(exists(dir, `vault/${f}`), f);
+  assert.deepEqual(folders(path.join(dir, 'vault')), ['1. INBOX', '2. AREAS', '3. RESOURCES', '4. ARCHIVES']);
+  assert.equal(read(dir, 'vault/Project List.md'), '# Project List\n');
   const rules = read(dir, 'HYPER-SECOND-BRAIN.md');
   assert.match(rules, /^# HYPER-SECOND-BRAIN\n/);
   for (const h of RULES_SECTIONS) assert.match(rules, new RegExp(`^## ${h}$`, 'm'), h);
@@ -43,9 +44,10 @@ test('an empty project gets the vault, the PARA folders, the rules file, project
   const project = read(dir, 'hyper-second-brain/project.md');
   assert.match(project, /Vault: `vault\/`/);
   assert.match(project, /^## Lasting choices\n[\s\S]*\n- None yet\.\n$/m);
-  for (const row of ['| Inbox | `0 Inbox` |', '| Projects | `1 Projects` |', '| Areas | `2 Areas` |', '| Resources | `3 Resources` |', '| Archives | `4 Archives` |']) {
+  for (const row of ['| Inbox | `1. INBOX` |', '| Areas | `2. AREAS` |', '| Resources | `3. RESOURCES` |', '| Archives | `4. ARCHIVES` |']) {
     assert.ok(project.includes(row), row);
   }
+  assert.ok(!project.includes('| Projects |'));
   const manifest = JSON.parse(read(dir, 'hyper-second-brain/.manifest.json'));
   assert.equal(manifest.version, VERSION);
   assert.equal(manifest.files, undefined);
@@ -85,13 +87,14 @@ test('a numbered vault keeps every folder and file, is mapped as it is, and the 
   assert.deepEqual(changed(before, snapshot(dir)), []);
   assert.deepEqual(folders(path.join(dir, 'vault')), foldersBefore);
   assert.deepEqual(added(before, snapshot(dir)), [
-    'AGENTS.md', 'HYPER-SECOND-BRAIN.md', 'hyper-second-brain/.manifest.json', 'hyper-second-brain/project.md',
+    'AGENTS.md', 'HYPER-SECOND-BRAIN.md', 'hyper-second-brain/.manifest.json', 'hyper-second-brain/project.md', 'vault/Project List.md',
   ]);
   const project = read(dir, 'hyper-second-brain/project.md');
-  for (const row of ['| Inbox | `0. INBOX` |', '| Projects | `1. PROJECTS` |', '| Areas | `2. AREAS` |', '| Resources | `3. RESOURCES` |', '| Archives | `4. ARCHIVE` |']) {
+  for (const row of ['| Inbox | `0. INBOX` |', '| Areas | `2. AREAS` |', '| Resources | `3. RESOURCES` |', '| Archives | `4. ARCHIVE` |']) {
     assert.ok(project.includes(row), row);
   }
-  assert.ok(project.includes('- `5. TOOLS`') && project.includes('- `_assets`'));
+  // an old top-level folder of projects is no category folder: it stays as it is, listed among the other folders
+  assert.ok(project.includes('- `1. PROJECTS`') && project.includes('- `5. TOOLS`') && project.includes('- `_assets`'));
   for (const f of ['vault/AGENTS.md', 'vault/1. PROJECTS/AGENTS.md', 'vault/4. ARCHIVE/AGENTS.md', 'vault/5. TOOLS/AGENTS.md']) assert.ok(project.includes(`- \`${f}\``), f);
   assert.ok(read(dir, 'AGENTS.md').includes(LINE));
 });
@@ -174,30 +177,30 @@ test('names without numbers are mapped and new ones follow the same plain style'
 
 test('two folders for one category stop the run (exit 5) until --map decides', () => {
   const dir = tmp();
-  write(dir, 'vault/1. PROJECTS/a.md', 'x');
-  write(dir, 'vault/Projects/b.md', 'x');
+  write(dir, 'vault/2. AREAS/a.md', 'x');
+  write(dir, 'vault/Areas/b.md', 'x');
   const before = snapshot(dir);
   const r = run(dir);
   assert.equal(r.code, 5, r.out);
-  assert.deepEqual(r.json.candidates.Projects.sort(), ['1. PROJECTS', 'Projects']);
+  assert.deepEqual(r.json.candidates.Areas.sort(), ['2. AREAS', 'Areas']);
   assert.deepEqual(snapshot(dir), before);
-  const ok = run(dir, '--map', 'Projects=1. PROJECTS');
+  const ok = run(dir, '--map', 'Areas=2. AREAS');
   assert.equal(ok.code, 0, ok.out);
-  assert.match(read(dir, 'hyper-second-brain/project.md'), /\| Projects \| `1\. PROJECTS` \|/);
-  assert.match(read(dir, 'hyper-second-brain/project.md'), /- `Projects`/);
+  assert.match(read(dir, 'hyper-second-brain/project.md'), /\| Areas \| `2\. AREAS` \|/);
+  assert.match(read(dir, 'hyper-second-brain/project.md'), /- `Areas`/);
 });
 
 test('a project root that looks like a vault, with no vault folder, stops the run (exit 4)', () => {
   const dir = tmp();
   write(dir, '0. INBOX/a.md', 'x');
-  write(dir, '1. PROJECTS/b.md', 'x');
+  write(dir, '2. AREAS/b.md', 'x');
   const before = snapshot(dir);
   const r = run(dir);
   assert.equal(r.code, 4, r.out);
   assert.deepEqual(snapshot(dir), before);
   assert.ok(!exists(dir, 'vault'));
   assert.equal(run(dir, '--create-vault').code, 0);
-  assert.ok(exists(dir, 'vault/0 Inbox'));
+  assert.ok(exists(dir, 'vault/1. INBOX'));
 });
 
 test('a vault folder with another name works with --vault', () => {
@@ -296,7 +299,7 @@ test('usage errors: missing root, unknown option, a map folder that does not exi
   const dir = numberedVault();
   assert.equal(spawnSync(process.execPath, [SCAFFOLD], { encoding: 'utf8' }).status, 2);
   assert.equal(run(dir, '--nosuch').code, 2);
-  assert.equal(run(dir, '--map', 'Projects=Missing folder').code, 2);
+  assert.equal(run(dir, '--map', 'Areas=Missing folder').code, 2);
   assert.equal(run(dir, '--vault', '../elsewhere').code, 2);
   assert.equal(run(dir, '--map', 'Nothing=x').code, 2);
 });

@@ -12,7 +12,7 @@ the form of the apostrophe (' ’ ‘ ʻ ʼ ` ´ match each other), so "o'rta" a
 Markdown file and the name of every other file: a Word, Excel, or PDF file is found by its name only. It leaves out
 hidden folders and the _about.md of each folder. --in limits the search to one folder of the vault, given as a path
 relative to the vault (such as the Archives folder that project.md names).
-A hit gives the path relative to the vault, the folder, the category (the PARA category of its top folder, or other),
+A hit gives the path relative to the vault, the folder, the category (Projects for a file in a project folder, else the category of its top folder, or other),
 the title (the first heading of a Markdown file, else the file name), the kind (note for a Markdown file, document for
 any other file), the day the file last changed and its age in days, the terms it matches, and up to two matching lines
 of a Markdown file. A line that seems to hold a secret (a password, a PIN, an access key) shows its label only, a
@@ -23,7 +23,7 @@ not set up.
 */
 import fs from 'node:fs';
 import path from 'node:path';
-import { FOLDER, CATEGORIES, isDir, exists, readText, readManifest, parseProjectMd, localDay, daysBetween } from './hsb-lib.mjs';
+import { FOLDER, CATEGORIES, PROJECTS_DIR, isDir, exists, readText, readManifest, parseProjectMd, localDay, daysBetween } from './hsb-lib.mjs';
 
 const USAGE = 'usage: node <skill>/scripts/hsb-find.mjs search --root <project> --terms "<term>|<term>" [--in <folder>] [--limit N] [--today YYYY-MM-DD] [--json]';
 const BIG = 4 * 1024 * 1024; // a Markdown file larger than this is searched by its name only
@@ -140,7 +140,7 @@ function look(abs, name) {
   hits.push({
     path: rel,
     folder: posix(path.dirname(rel)),
-    category: rel.includes('/') ? categoryOf[top] ?? 'other' : 'other',
+    category: rel.includes('/') ? (categoryOf[top] === 'Areas' && rel.split('/').slice(2, 4).includes(PROJECTS_DIR) ? 'Projects' : categoryOf[top] ?? 'other') : 'other',
     title,
     kind,
     changed: day,

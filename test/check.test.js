@@ -51,7 +51,7 @@ test('a fresh install has no failure; the missing way back is a warning', () => 
   assert.equal(level(r, 'way-back'), 'warn');
   // the old operations-note and monthly-review checks are gone; the Project List check is with hsb-projects, the reviews with hsb-review
   for (const id of ['operations-note', 'monthly-review']) assert.equal(find(r, id), undefined, id);
-  assert.equal(level(r, 'project-list'), 'info'); // ALPHA and no list
+  assert.equal(level(r, 'project-list'), 'warn'); // ALPHA and an empty Project List, which hsb-init created in the vault root
   assert.equal(level(r, 'reviews'), 'info'); // no review ran yet
   assert.equal(level(r, 'naming'), 'info');
   assert.match(find(r, 'top-level')?.message ?? 'none', /none|5\. TOOLS/);
@@ -183,21 +183,21 @@ test('a rules file from an older version lacks the newer sections: one warning n
   assert.deepEqual(r.json.fixed, []);
 });
 
-test('a mapped PARA folder that is gone is created empty by --fix; the rest of the vault stays', () => {
+test('a mapped category folder that is gone is created empty by --fix; the rest of the vault stays', () => {
   const dir = install(tmp());
-  fs.rmdirSync(path.join(dir, 'vault', '2 Areas'));
+  fs.rmdirSync(path.join(dir, 'vault', '2. AREAS'));
   const before = snapshot(dir);
   const r = check(dir);
   assert.equal(level(r, 'folder:Areas'), 'fail');
   assert.equal(check(dir, '--fix').code, 0);
-  assert.ok(exists(dir, 'vault/2 Areas'));
+  assert.ok(exists(dir, 'vault/2. AREAS'));
   assert.deepEqual(snapshot(dir), before);
 });
 
 test('the Inbox count is a fact, never a warning, and the Inbox\'s _about.md is no item', () => {
   const dir = install(tmp());
-  for (let i = 0; i < 51; i++) write(dir, `vault/0 Inbox/note ${i}.md`, 'x');
-  write(dir, 'vault/0 Inbox/_about.md', '# 0 Inbox\n');
+  for (let i = 0; i < 51; i++) write(dir, `vault/1. INBOX/note ${i}.md`, 'x');
+  write(dir, 'vault/1. INBOX/_about.md', '# 1. INBOX\n');
   const r = check(dir);
   assert.equal(level(r, 'inbox'), 'ok');
   assert.equal(find(r, 'inbox').data.inbox, 51);
@@ -338,8 +338,8 @@ test('usage errors', () => {
 
 test('the naming finding names each folder together with the default it differs from', () => {
   const r = check(installedVault());
-  assert.match(find(r, 'naming').message, /Inbox is "0\. INBOX" \(the package's default: "0 Inbox"\)/);
-  assert.match(find(r, 'naming').message, /Archives is "4\. ARCHIVE" \(the package's default: "4 Archives"\)/);
+  assert.match(find(r, 'naming').message, /Inbox is "0\. INBOX" \(the package's default: "1\. INBOX"\)/);
+  assert.match(find(r, 'naming').message, /Archives is "4\. ARCHIVE" \(the package's default: "4\. ARCHIVES"\)/);
   assert.equal(find(check(install(tmp())), 'naming'), undefined);
 });
 
@@ -358,13 +358,13 @@ test('rules that project.md does not record are an info; recording them, or sayi
   assert.equal(level(check(dir), 'project-rules'), 'ok');
 });
 
-test('about-files counts the category folders and the folders directly inside them that have an _about.md, by name only', () => {
+test('about-files counts the category folders, the folders directly inside them and the project folders that have an _about.md, by name only', () => {
   const dir = installedVault();
   let r = check(dir);
   assert.equal(level(r, 'about-files'), 'info');
-  assert.match(find(r, 'about-files').message, /^0 of \d+ category folders and folders directly inside them have an _about\.md; without one: /);
-  write(dir, 'vault/1. PROJECTS/ALPHA/_about.md', '# ALPHA\n\nSecret text that must not be printed.\n');
-  write(dir, 'vault/1. PROJECTS/_about.md', '# Projects\n');
+  assert.match(find(r, 'about-files').message, /^0 of \d+ category folders, folders directly inside them, and project folders have an _about\.md; without one: [^\n]*2\. AREAS\/WORK\/PROJECTS\/ALPHA/);
+  write(dir, 'vault/2. AREAS/WORK/PROJECTS/ALPHA/_about.md', '# ALPHA\n\nSecret text that must not be printed.\n');
+  write(dir, 'vault/2. AREAS/_about.md', '# Areas\n');
   r = check(dir);
   assert.match(find(r, 'about-files').message, /^2 of \d+ /);
   assert.ok(!r.out.includes('Secret text'));
@@ -373,27 +373,27 @@ test('about-files counts the category folders and the folders directly inside th
 
 test('project-list: the list names each project folder once; names and entry numbers only, never the text of an entry', () => {
   const dir = installedVault();
-  const P = 'vault/1. PROJECTS';
+  const P = 'vault/2. AREAS/WORK/PROJECTS';
   write(dir, `${P}/Q3/Plan.md`, 'Invented text.\n');
   write(dir, `${P}/Q3 RESEARCH REPORT/Notes.md`, 'Invented text.\n');
-  write(dir, `${P}/Project List.md`, '# Project List\n\n1. [[ALPHA]] by May (Goal: secret goal words; Area: none)\n2. Q3 RESEARCH REPORT by end of Q3 (Goal: the report is published; Area: Work)\n3. Q3 by June (Goal: done; Area: none)\n');
+  write(dir, 'vault/Project List.md', '# Project List\n\n1. [[ALPHA]] by May (Goal: secret goal words; Area: WORK)\n2. Q3 RESEARCH REPORT by end of Q3 (Goal: the report is published; Area: WORK)\n3. Q3 by June (Goal: done; Area: WORK)\n');
   let r = check(dir);
   assert.equal(level(r, 'project-list'), 'ok', find(r, 'project-list')?.message);
   assert.deepEqual(find(r, 'project-list').data, { entries: 3, folders: 3, unlisted: 0, orphans: 0 });
-  write(dir, `${P}/Project List.md`, '# Project List\n\n1. Q3 RESEARCH REPORT by end of Q3 (Goal: the report is published; Area: Work)\n2. GONE PROJECT by May (Goal: secret goal words; Area: none)\n');
+  write(dir, 'vault/Project List.md', '# Project List\n\n1. Q3 RESEARCH REPORT by end of Q3 (Goal: the report is published; Area: WORK)\n2. GONE PROJECT by May (Goal: secret goal words; Area: WORK)\n');
   r = check(dir);
   const f = find(r, 'project-list');
   assert.equal(f.level, 'warn');
-  assert.match(f.message, /folders without an entry: ALPHA, Q3; entries that name no folder: 2/);
+  assert.match(f.message, /folders without an entry: 2\. AREAS\/WORK\/PROJECTS\/ALPHA, 2\. AREAS\/WORK\/PROJECTS\/Q3; entries that name no folder: 2/);
   assert.ok(!/secret goal words|GONE PROJECT/.test(r.out), 'no text of an entry is printed');
 });
 
 test('project-list: a folder that "Lasting choices" marks as not a project needs no entry', () => {
   const dir = installedVault();
-  const P = 'vault/1. PROJECTS';
+  const P = 'vault/2. AREAS/WORK/PROJECTS';
   write(dir, `${P}/VACANCIES/.keep`, '');
-  write(dir, `${P}/Project List.md`, '# Project List\n\n1. ALPHA by May (Goal: done; Area: none)\n');
-  assert.match(find(check(dir), 'project-list').message, /folders without an entry: VACANCIES/);
+  write(dir, 'vault/Project List.md', '# Project List\n\n1. ALPHA by May (Goal: done; Area: WORK)\n');
+  assert.match(find(check(dir), 'project-list').message, /folders without an entry: [^;]*PROJECTS\/VACANCIES/);
   const project = path.join(dir, 'hyper-second-brain/project.md');
   fs.writeFileSync(project, read(dir, 'hyper-second-brain/project.md').replace('- None yet.', '- Not projects: `VACANCIES` (a container: each vacancy gets its own folder)'));
   const r = check(dir);
@@ -401,10 +401,33 @@ test('project-list: a folder that "Lasting choices" marks as not a project needs
   assert.deepEqual(find(r, 'project-list').data, { entries: 1, folders: 1, unlisted: 0, orphans: 0 });
 });
 
-test('project-list: no finding when Projects holds no project folder and no list', () => {
+test('project-list: no finding when the vault holds no project folder and no list', () => {
   const dir = installedVault();
-  fs.rmSync(path.join(dir, 'vault/1. PROJECTS/ALPHA'), { recursive: true });
+  fs.rmSync(path.join(dir, 'vault/2. AREAS/WORK/PROJECTS'), { recursive: true });
+  assert.equal(level(check(dir), 'project-list'), 'ok'); // the empty list of hsb-init names no folder
+  fs.rmSync(path.join(dir, 'vault/Project List.md'));
   assert.equal(find(check(dir), 'project-list'), undefined);
+});
+
+test('projects-place and project-list-place: a folder named PROJECTS deeper than a sub-area or beside Areas, and a Project List outside the root, are warnings; a right vault has neither', () => {
+  const dir = installedVault();
+  write(dir, 'vault/2. AREAS/WORK/company-1/PROJECTS/HIRE A DESIGNER/Brief.md', 'Invented text.\n');
+  write(dir, 'vault/Project List.md', '# Project List\n\n1. ALPHA by May (Goal: done; Area: WORK)\n2. HIRE A DESIGNER by June (Goal: hired; Area: WORK/company-1)\n');
+  let r = check(dir);
+  assert.equal(find(r, 'projects-place'), undefined);
+  assert.equal(find(r, 'project-list-place'), undefined);
+  assert.equal(level(r, 'project-list'), 'ok', find(r, 'project-list')?.message);
+  assert.deepEqual(find(r, 'project-list').data, { entries: 2, folders: 2, unlisted: 0, orphans: 0 });
+  write(dir, 'vault/2. AREAS/WORK/company-1/team/PROJECTS/TOO DEEP/a.md', 'Invented text.\n');
+  write(dir, 'vault/3. RESOURCES/PROJECTS/NOT IN AN AREA/a.md', 'Invented text.\n');
+  write(dir, 'vault/2. AREAS/WORK/Project List.md', '# Project List\n');
+  write(dir, 'vault/4. ARCHIVE/Old/2. AREAS/X/PROJECTS/OLD/a.md', 'Invented text.\n'); // Archives keep what they hold
+  r = check(dir);
+  assert.equal(level(r, 'projects-place'), 'warn');
+  assert.match(find(r, 'projects-place').message, /2\. AREAS\/WORK\/company-1\/team\/PROJECTS, 3\. RESOURCES\/PROJECTS$/);
+  assert.equal(level(r, 'project-list-place'), 'warn');
+  assert.match(find(r, 'project-list-place').message, /2\. AREAS\/WORK\/Project List\.md$/);
+  assert.equal(find(r, 'project-list').data.folders, 2, 'misplaced projects are not counted as projects');
 });
 
 test('reviews: the dates in hyper-second-brain/state.json; a review that is due is an info, a damaged file a warning', () => {
@@ -426,4 +449,20 @@ test('reviews: the dates in hyper-second-brain/state.json; a review that is due 
   f = find(check(dir), 'reviews');
   assert.equal(f.level, 'warn');
   assert.equal(read(dir, 'hyper-second-brain/state.json'), '{ not json', 'the check only reads');
+});
+
+test('archive-place: an item directly in Archives, outside a day folder, is a warning; day folders and _about.md are right', () => {
+  const dir = installedVault();
+  const day = daysAgo(18);
+  write(dir, `vault/4. ARCHIVE/${day}/OLD SITE (WORK)/a.md`, 'Invented text.\n');
+  write(dir, 'vault/4. ARCHIVE/_about.md', '# 4. ARCHIVE\n'); // the numbered vault also has an AGENTS.md there: an instruction file stays
+  assert.equal(find(check(dir), 'archive-place'), undefined);
+  assert.match(find(check(dir), 'about-files').message, new RegExp(`without one: .*4\\. ARCHIVE/${day}/OLD SITE \\(WORK\\)`), 'a folder in a day folder needs an _about.md, the day folder none');
+  assert.doesNotMatch(find(check(dir), 'about-files').message, new RegExp(`${day}(,|$)`));
+  write(dir, 'vault/4. ARCHIVE/OLD SITE (WORK)/a.md', 'Invented text.\n');
+  write(dir, 'vault/4. ARCHIVE/notes.md', 'Invented text.\n');
+  const r = check(dir);
+  assert.equal(level(r, 'archive-place'), 'warn');
+  assert.match(find(r, 'archive-place').message, /4\. ARCHIVE\/notes\.md, 4\. ARCHIVE\/OLD SITE \(WORK\)$/);
+  assert.deepEqual(find(r, 'archive-place').data, { loose: 2 });
 });

@@ -16,7 +16,7 @@ Use this when the user asks what to work on, or says they are about to focus on 
 1. Name the projects: the ones the user names, or the handful at the top of the Project List. Put the most time-sensitive first: overdue projects, then the nearest timeframes.
 2. For each project, read the latest entry of its "Where I left off" note first (when it has none, start from its notes), then the notes in its folder. State the next steps that move it forward, taken from the user's words and the project's notes; ask the user when you cannot tell.
 3. Check that the project's folder holds the material those steps need. Find the missing material in the rest of the vault (`../hsb-find/SKILL.md`), list each find with its title and folder, and bring it in on the user's yes (core rule 4). When a step needs content from the web, say so; a part of it is saved only on the user's yes, as a short note with its source line (`hsb-capture`).
-4. When the user will work without a connection, remind them to make the Projects folder available offline in the app that syncs the vault, and the folder of each note the project links to; say which material lives only on another platform.
+4. When the user will work without a connection, remind them to make the project's folder available offline in the app that syncs the vault, and the folder of each note the project links to; say which material lives only on another platform.
 
 Done when, for each project, the user can take the next step with the connection off, or knows exactly what is missing.
 

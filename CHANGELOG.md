@@ -34,3 +34,14 @@ Released 2026-10-23.
 - `hsb-doctor` warns when `project.md` holds a tag standard (every vault task reads `project.md`), when "Lasting choices" names `hyper-second-brain/tags.md` and the file is missing, and when the file exists but "Lasting choices" does not name it; it offers `hsb-connect`.
 - `hsb-connect` takes a tag standard written inside `project.md` as agreed: it writes `tags.md` from it, asks only what it lacks, and removes it from `project.md` on the user's yes.
 - `HYPER-SECOND-BRAIN.md` says that `tags.md` is opened when a note is created or placed, and that a tagged note that moves needs only its new folder's `up`. A project whose rules file came from 1.0.1 sees the difference in `hsb-doctor` and takes the new text on its yes.
+
+## 2.0.0
+
+Released 2026-12-08.
+
+- Projects live inside areas: a project folder sits in a `PROJECTS` folder of its area or of a sub-area (a folder directly inside an area), never at the top of the vault. The vault's top holds `1. INBOX`, `2. AREAS`, `3. RESOURCES`, `4. ARCHIVES` and the Project List; `project.md` maps four folders.
+- Archives holds day folders (`YYYY-MM-DD`): every archived item goes into the folder of the day it is archived; the whole-Inbox archive and the restart are one folder in it; `hsb-doctor` and `hsb-re-organize` find an item outside a day folder.
+- `hsb-init` creates the Project List in the vault root, titled in the language of the conversation.
+- `hsb-projects` starts a project in its area's `PROJECTS` folder; on finishing, it moves reusable files to the area or to Resources without a question, leaves a `(moved)` note with a link in the place of each, and archives the folder as `NAME (area)` with its origin in its `_about.md`; on reopening, it returns the folder there and offers to bring the moved files back.
+- `hsb-doctor` and `hsb-re-organize` find a `PROJECTS` folder outside an area or a sub-area and a Project List outside the vault root; the folder description check counts the project folders.
+- The README states the two departures from the PARA book.

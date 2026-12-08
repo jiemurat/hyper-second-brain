@@ -4,14 +4,14 @@ description: Archives the whole vault in one dated folder and rebuilds it from t
 compatibility: Requires Node.js 18 or newer.
 license: MIT
 metadata:
-  version: "1.0.2"
+  version: "2.0.0"
   package: "@jiemurat/hyper-second-brain"
 ---
 
 # hsb-restart
 
 hyper-second-brain looks after the user's second brain: a vault of notes and documents (for example an Obsidian vault) in the folder that the Vault line of `hyper-second-brain/project.md` names (`vault/` by default).
-This skill gives the user a fresh start: it moves everything in the vault's category folders into one dated folder in Archives, where all of it stays as it was, and rebuilds the vault from the projects the user works on now; for a new user, it walks through getting started, one stage at a time. Sorting old material item by item costs more attention than the material is worth; starting over keeps it all and asks for none of that. The rules that hold for the whole vault are in `HYPER-SECOND-BRAIN.md`; `references/restart.md` holds starting over, `references/getting-started.md` the stages of getting started, and `references/folder-about.md` the rules of the `_about.md` note that describes a folder. The script `scripts/reorganize.mjs` plans and carries out the move.
+This skill gives the user a fresh start: it moves everything in the vault's category folders into one folder in the day folder of Archives, where all of it stays as it was, and rebuilds the vault from the projects the user works on now; for a new user, it walks through getting started, one stage at a time. Sorting old material item by item costs more attention than the material is worth; starting over keeps it all and asks for none of that. The rules that hold for the whole vault are in `HYPER-SECOND-BRAIN.md`; `references/restart.md` holds starting over, `references/getting-started.md` the stages of getting started, and `references/folder-about.md` the rules of the `_about.md` note that describes a folder. The script `scripts/reorganize.mjs` plans and carries out the move.
 
 ## Core rules
 
@@ -26,7 +26,7 @@ This skill gives the user a fresh start: it moves everything in the vault's cate
 `<project>` is the folder where the agent was opened (the project root), or the folder the user names.
 The script runs as `node <skill>/scripts/reorganize.mjs <command> --root <project> --json`.
 
-1. **Context.** Open `<project>/HYPER-SECOND-BRAIN.md`, then `<project>/hyper-second-brain/project.md`; take the vault path, the folder of each category, the instruction files, and the user's lasting choices, among them the line "Getting started:" when it is there. When `project.md` is missing, tell the user, offer `hsb-init`, and stop. List the folders of the vault and open the note `Project List.md` in the Projects folder when it exists. Done when you hold the folder of each category, the lasting choices, and the list of the vault's folders.
+1. **Context.** Open `<project>/HYPER-SECOND-BRAIN.md`, then `<project>/hyper-second-brain/project.md`; take the vault path, the folder of each category, the instruction files, and the user's lasting choices, among them the line "Getting started:" when it is there. When `project.md` is missing, tell the user, offer `hsb-init`, and stop. List the folders of the vault and open the note `Project List.md` in the vault root when it exists. Done when you hold the folder of each category, the lasting choices, and the list of the vault's folders.
 2. **Know the request.** Decide the job:
    - starting the vault over: `references/restart.md`;
    - getting started, for a new user or one who asks how to begin: `references/getting-started.md`;
@@ -40,11 +40,11 @@ The script runs as `node <skill>/scripts/reorganize.mjs <command> --root <projec
 
 | File | Contents | When to read |
 |---|---|---|
-| `scripts/reorganize.mjs` | Plans and carries out the move into the dated archive, verifies it, takes it back | Run it as `references/restart.md` says; do not read it: the reference gives you everything you need |
+| `scripts/reorganize.mjs` | Plans and carries out the move into the day folder of Archives, verifies it, takes it back | Run it as `references/restart.md` says; do not read it: the reference gives you everything you need |
 | `scripts/hsb-lib.mjs` | The helpers the script uses | Never |
 | `references/restart.md` | Starting the vault over: the plan, the move, the rebuild, the exit codes | Step 3, to start over |
 | `references/getting-started.md` | The eight stages of getting started and the skill that does each | Step 3, for getting started |
-| `references/folder-about.md` | The `_about.md` note of a folder | Step 3, for the `_about.md` of the dated folder |
+| `references/folder-about.md` | The `_about.md` note of a folder | Step 3, for the `_about.md` of the new folder |
 | `../hsb-projects/references/project-list.md` | Building the Project List (the skill sits in the folder next to this skill's folder) | Step 3, in the rebuild |
 | `../hsb-projects/references/lifecycle.md` | Starting a project | Step 3, in the rebuild |
 | `<project>/hyper-second-brain/project.md` | The project's settings: the folder of each category, the user's lasting choices | Step 1 |

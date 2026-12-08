@@ -14,7 +14,10 @@ export const RULES_SECTIONS = [ // the headings hsb-doctor looks for in it
   'What you may do and what you ask first', 'Links', 'Language', 'Data and secrets', 'Project List',
 ];
 export const PLACE_SKILL = 'hsb-place-an-item'; // the skill the pointer line names
-export const CATEGORIES = ['Inbox', 'Projects', 'Areas', 'Resources', 'Archives'];
+export const CATEGORIES = ['Inbox', 'Areas', 'Resources', 'Archives']; // the category folders of the vault top; projects live inside areas
+export const PROJECTS_DIR = 'PROJECTS'; // the folder of an area or a sub-area that holds its project folders
+export const PROJECT_LIST = 'Project List.md'; // the Project List, in the vault root
+export const DAY_FOLDER = /^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/; // a day folder of Archives, named for the day its items were archived
 export const START = '<!-- hyper-second-brain:start -->';
 export const END = '<!-- hyper-second-brain:end -->';
 export const ITEM_MARK = '<!-- hsb -->';
@@ -54,17 +57,65 @@ export const pointerFor = (manifest, file, vaultRel) => manifest?.pointers?.[fil
 // ---- PARA folders ----------------------------------------------------------------------------
 
 const WORDS = {
-  inbox: 'Inbox', project: 'Projects', projects: 'Projects', area: 'Areas', areas: 'Areas',
+  inbox: 'Inbox', area: 'Areas', areas: 'Areas',
   resource: 'Resources', resources: 'Resources', archive: 'Archives', archives: 'Archives',
 };
 
-/** The PARA category a folder name stands for ("0. INBOX", "1 Projects", "Archive"), or null. */
+/** The category a top-level folder name stands for ("0. INBOX", "1 Areas", "Archive"), or null. */
 export function categoryOf(name) {
   const bare = name.replace(/^[^\p{L}]+/u, '').trim().toLowerCase();
   return WORDS[bare] || null;
 }
 
-/** The top-level folders of a vault: candidates per PARA category, and the folders outside PARA (hidden ones left out). */
+/**
+ * Where the projects of a vault are: the folders named PROJECTS in an area or a sub-area (right), the folders named PROJECTS anywhere
+ * else outside Archives (misplaced), the project folders in the right ones ({path, name, area}), and the notes named
+ * "Project List.md" outside the vault root and Archives (listsElsewhere). Paths are relative to the vault.
+ */
+export function projectLayout(vaultDir, folders) {
+  const right = [];
+  const misplaced = [];
+  const projects = [];
+  const listsElsewhere = [];
+  const walk = (rel) => {
+    for (const e of fs.readdirSync(path.join(vaultDir, rel), { withFileTypes: true })) {
+      if (e.name.startsWith('.') || e.isSymbolicLink()) continue;
+      const r = rel ? `${rel}/${e.name}` : e.name;
+      if (e.isFile()) {
+        if (rel && e.name.toLowerCase() === PROJECT_LIST.toLowerCase()) listsElsewhere.push(r);
+        continue;
+      }
+      if (!e.isDirectory() || r === folders.Archives) continue;
+      if (e.name !== PROJECTS_DIR) {
+        walk(r);
+        continue;
+      }
+      const parts = r.split('/');
+      if (!(folders.Areas && parts[0] === folders.Areas && (parts.length === 3 || parts.length === 4))) {
+        misplaced.push(r);
+        continue;
+      }
+      right.push(r);
+      for (const p of fs.readdirSync(path.join(vaultDir, r), { withFileTypes: true })) {
+        if (p.isDirectory() && !p.name.startsWith('.')) projects.push({ path: `${r}/${p.name}`, name: p.name, area: parts.slice(1, -1).join('/') });
+      }
+    }
+  };
+  walk('');
+  return { right, misplaced, projects, listsElsewhere };
+}
+
+/** The items directly in the Archives folder that are no day folder (hidden ones, _about.md and the instruction files left out), sorted. */
+export function archiveLoose(vaultDir, folders) {
+  const dir = folders.Archives ? path.join(vaultDir, folders.Archives) : null;
+  if (!dir || !isDir(dir)) return [];
+  return fs.readdirSync(dir, { withFileTypes: true })
+    .filter((e) => !e.name.startsWith('.') && !e.isSymbolicLink() && !['_about.md', 'AGENTS.md', 'CLAUDE.md', 'GEMINI.md'].includes(e.name) && !(e.isDirectory() && DAY_FOLDER.test(e.name)))
+    .map((e) => `${folders.Archives}/${e.name}`)
+    .sort((a, b) => (a.toLowerCase() < b.toLowerCase() ? -1 : a.toLowerCase() > b.toLowerCase() ? 1 : 0));
+}
+
+/** The top-level folders of a vault: candidates per category, and the folders outside them (hidden ones left out). */
 export function detectPara(vaultDir) {
   const found = Object.fromEntries(CATEGORIES.map((c) => [c, []]));
   const other = [];
@@ -95,12 +146,12 @@ export function styleOf(existing) {
   };
 }
 
-export const DEFAULT_STYLE = { numbered: true, sep: ' ', caseMode: 'title' };
+export const DEFAULT_STYLE = { numbered: true, sep: '. ', caseMode: 'upper' }; // 1. INBOX, 2. AREAS, 3. RESOURCES, 4. ARCHIVES
 
 /** The name for a PARA folder that does not exist yet, in the style of the folders that do. */
 export function newName(category, style) {
   const word = style.caseMode === 'upper' ? category.toUpperCase() : style.caseMode === 'lower' ? category.toLowerCase() : category;
-  return style.numbered ? `${CATEGORIES.indexOf(category)}${style.sep}${word}` : word;
+  return style.numbered ? `${CATEGORIES.indexOf(category) + 1}${style.sep}${word}` : word;
 }
 
 // ---- instruction files -----------------------------------------------------------------------

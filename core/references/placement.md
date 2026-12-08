@@ -34,7 +34,7 @@ Done when every item has a category, a folder, and a reason in one sentence, or 
 Projects end and areas continue; the tests in "Categories" decide.
 - An effort with a goal and a timeframe is a project. An effort with no end is an area. Hiring, events, strategic planning, vacations, and professional development look like projects but are areas; each one yields projects (a particular hire, a particular event). An effort someone else carries out for the user is still a project: the user keeps its quotes, contracts, and budget.
 - An effort with only a goal or only a timeframe is a project in the making. Place the item in the area the effort falls under (in the Inbox when no area fits), say in the report that the effort lacks a goal or a timeframe, and create no project folder.
-- A project usually falls under an area (running a marathon falls under Health). Name the area when the user confirms a new project.
+- Every project falls under an area (running a marathon falls under Health): its folder sits in that area's `PROJECTS` folder, or in the `PROJECTS` folder of a sub-area. Name the area when the user confirms a new project; when no area fits, ask which one it serves or offer a new one.
 
 ## Telling areas from resources
 
@@ -47,11 +47,11 @@ The topic never decides the category; the user's relationship to it does.
 ## Choosing the folder
 
 - Read the `_about.md` of an existing folder you are considering (`HYPER-SECOND-BRAIN.md` → "Folder about files"): its "Belongs here" and "Not here" lines settle close calls.
-- Put the item in the folder of the specific project, area, or resource it serves, never loose in a category folder. A project folder belongs in the Projects folder, an area folder in the Areas folder, a resource folder in the Resources folder. Besides an `_about.md`, the Project List is the one note that sits directly in the Projects folder.
+- Put the item in the folder of the specific project, area, or resource it serves, never loose in a category folder. A project folder belongs in the `PROJECTS` folder of its area or sub-area (`HYPER-SECOND-BRAIN.md` → "Folders and names"), an area folder in the Areas folder, a resource folder in the Resources folder. The Project List sits in the vault root.
 - When that folder does not exist, create it as `HYPER-SECOND-BRAIN.md` → "What you may do and what you ask first" allows. A new project folder needs a goal and a timeframe: ask the user for the missing part.
 - Name the folder for the one outcome of the project (for an event, the name the user calls it), for the responsibility, or for the topic, following `HYPER-SECOND-BRAIN.md` → "Folders and names".
 - A project or an area that you infer from the text of an item counts as one the user has not mentioned: ask before you create its folder.
-- An item of something inactive goes to the archive folder of that project, area, or resource, named as it was; create the archive folder when it is missing.
+- An item of something inactive goes to the archived folder of that project, area, or resource, in its day folder of Archives; when there is none, create it in today's day folder (`<Archives>/<YYYY-MM-DD>/`), named as it was.
 - Put a new item beside the material it may connect to and leave a rough note as it is written: no critique, trimming, or tidying.
 - When a category folder that `project.md` names does not exist, tell the user, offer `hsb-doctor`, and place nothing there.
 
@@ -81,7 +81,7 @@ For each such item:
 
 Example report lines:
 - A calendar suits it: dentist check-up, 14 October, 15:00, saved in `2. AREAS/Health/Dentist check-up.md`.
-- A to-do list app suits it, under PLAN THE OFFSITE: book the venue by 20 October, added to `1. PROJECTS/PLAN THE OFFSITE/Tasks.md`.
+- A to-do list app suits it, under PLAN THE OFFSITE: book the venue by 20 October, added to `2. AREAS/Work/PROJECTS/PLAN THE OFFSITE/Tasks.md`.
 - A password manager suits it: the router password, saved in `2. AREAS/Home/Router login.md`; nothing quoted.
 
 ## Doubts and sensitive items
@@ -96,7 +96,7 @@ Placement is forgiving: the user finds most things by search and items can move 
 ## The report
 
 Write the report in the user's language, in the chat, as plain lines:
-- One line per item: its name as it is, the folder it went to, and the reason in one clause. Name every folder you created, and every project folder that entered or left Projects, spelled exactly as in the vault.
+- One line per item: its name as it is, the folder it went to, and the reason in one clause. Name every folder you created, and every project folder that was created, archived, or reopened, spelled exactly as in the vault.
 - The items that wait for an answer, each with its question and choices. Put all questions together at the end.
 - The doubts: `doubt:` and the alternatives.
 - The reminders of other platforms, one line per item.

@@ -23,7 +23,7 @@ This skill helps the user share: it prepares a separate copy of a note for reade
 
 <!-- include: skill-parts/project-dir.md -->
 
-1. **Context.** Open `<project>/HYPER-SECOND-BRAIN.md`, then `<project>/hyper-second-brain/project.md`; take the vault path, the folder of each category, the instruction files, and the user's lasting choices, among them the lines "Team playbook:" and "Team note form:" when they are there. When `project.md` is missing, tell the user, offer `hsb-init`, and stop. Open the note `Project List.md` in the Projects folder. Done when you hold the folder of each category, the lasting choices, and the Project List, or know that there is none.
+1. **Context.** Open `<project>/HYPER-SECOND-BRAIN.md`, then `<project>/hyper-second-brain/project.md`; take the vault path, the folder of each category, the instruction files, and the user's lasting choices, among them the lines "Team playbook:" and "Team note form:" when they are there. When `project.md` is missing, tell the user, offer `hsb-init`, and stop. Open the note `Project List.md` in the vault root. Done when you hold the folder of each category, the lasting choices, and the Project List, or know that there is none.
 2. **Know the request.** Find the notes the request is about: the ones the user names; when the user names a subject rather than notes, find them with the steps of `../hsb-find/SKILL.md`, then come back. Decide the job:
    - a note or a folder to share, or to make clear to someone: `references/sharing.md` → "Preparing a note for others";
    - feedback on a draft the user wrote for others: `references/sharing.md` → "Feedback on a draft";

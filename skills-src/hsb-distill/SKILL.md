@@ -23,7 +23,7 @@ This skill makes notes quick to use: it marks their main points in layers, marks
 
 <!-- include: skill-parts/project-dir.md -->
 
-1. **Context.** Open `<project>/HYPER-SECOND-BRAIN.md`, then `<project>/hyper-second-brain/project.md`; take the vault path, the folder of each category, the instruction files, and the user's lasting choices, among them the lines "Marking:" and "Favorite problems note:" when they are there. When `project.md` is missing, tell the user, offer `hsb-init`, and stop. Open the note `Project List.md` in the Projects folder, and the favorite problems note when there is one. Done when you hold the folder of each category, the user's projects, and the marking convention or the fact that none is recorded.
+1. **Context.** Open `<project>/HYPER-SECOND-BRAIN.md`, then `<project>/hyper-second-brain/project.md`; take the vault path, the folder of each category, the instruction files, and the user's lasting choices, among them the lines "Marking:" and "Favorite problems note:" when they are there. When `project.md` is missing, tell the user, offer `hsb-init`, and stop. Open the note `Project List.md` in the vault root, and the favorite problems note when there is one. Done when you hold the folder of each category, the user's projects, and the marking convention or the fact that none is recorded.
 2. **Know the request.** Find the notes: the ones the user names; when the user names a subject rather than notes, find them with the steps of `../hsb-find/SKILL.md`, then come back. Decide the job:
    - distill or mark notes: `references/layers.md` → "Distilling a note", and "Meeting notes" for notes of a meeting;
    - summarize a note, or add a summary to it: `references/layers.md` → "The summary";

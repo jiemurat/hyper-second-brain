@@ -67,7 +67,7 @@ export function numberedVault({ rootAgents = false } = {}) {
   v('0. INBOX/Quick idea.md');
   v('0. INBOX/Scan 1.pdf', Buffer.from([37, 80, 68, 70, 45, 1, 2, 3]));
   v('1. PROJECTS/AGENTS.md', '# 1. PROJECTS\n');
-  v('1. PROJECTS/ALPHA/Plan.md');
+  v('2. AREAS/WORK/PROJECTS/ALPHA/Plan.md');
   v('2. AREAS/AGENTS.md', '# 2. AREAS\n');
   v('2. AREAS/WORK/Notes.md');
   v('3. RESOURCES/AGENTS.md', '# 3. RESOURCES\n');

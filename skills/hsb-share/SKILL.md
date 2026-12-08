@@ -3,7 +3,7 @@ name: hsb-share
 description: Prepares a copy of the user's note that other people can read, leaving out personal details, and advises when work becomes shared with others. Use it when the user wants to share a note or a folder with a colleague, a team, or a client, to make notes clear to someone who lacks their context, wants feedback on a draft they wrote for others before sending it, or starts working on a project, area, or topic together with other people. To show an early version for feedback or keep the feedback that comes back, use hsb-create; to summarize a note for the user, use hsb-distill; to place a note, use hsb-place-an-item.
 license: MIT
 metadata:
-  version: "1.0.2"
+  version: "2.0.0"
   package: "@jiemurat/hyper-second-brain"
 ---
 
@@ -23,7 +23,7 @@ This skill helps the user share: it prepares a separate copy of a note for reade
 
 `<project>` is the folder where the agent was opened (the project root), or the folder the user names.
 
-1. **Context.** Open `<project>/HYPER-SECOND-BRAIN.md`, then `<project>/hyper-second-brain/project.md`; take the vault path, the folder of each category, the instruction files, and the user's lasting choices, among them the lines "Team playbook:" and "Team note form:" when they are there. When `project.md` is missing, tell the user, offer `hsb-init`, and stop. Open the note `Project List.md` in the Projects folder. Done when you hold the folder of each category, the lasting choices, and the Project List, or know that there is none.
+1. **Context.** Open `<project>/HYPER-SECOND-BRAIN.md`, then `<project>/hyper-second-brain/project.md`; take the vault path, the folder of each category, the instruction files, and the user's lasting choices, among them the lines "Team playbook:" and "Team note form:" when they are there. When `project.md` is missing, tell the user, offer `hsb-init`, and stop. Open the note `Project List.md` in the vault root. Done when you hold the folder of each category, the lasting choices, and the Project List, or know that there is none.
 2. **Know the request.** Find the notes the request is about: the ones the user names; when the user names a subject rather than notes, find them with the steps of `../hsb-find/SKILL.md`, then come back. Decide the job:
    - a note or a folder to share, or to make clear to someone: `references/sharing.md` → "Preparing a note for others";
    - feedback on a draft the user wrote for others: `references/sharing.md` → "Feedback on a draft";

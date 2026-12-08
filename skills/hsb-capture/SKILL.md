@@ -4,7 +4,7 @@ description: Decides what is worth keeping in the user's second-brain vault and 
 compatibility: Requires Node.js 18 or newer.
 license: MIT
 metadata:
-  version: "1.0.2"
+  version: "2.0.0"
   package: "@jiemurat/hyper-second-brain"
 ---
 
@@ -31,7 +31,7 @@ The script runs as `node <skill>/scripts/hsb-find.mjs search --root <project> --
 - 2: a usage error, such as a term shorter than two characters; the message says what to fix.
 - 3: hyper-second-brain is not set up here. Offer `hsb-init` and stop.
 
-1. **Context.** Open `<project>/HYPER-SECOND-BRAIN.md`, then `<project>/hyper-second-brain/project.md`; take the vault path, the folder of each category, the instruction files, and the user's lasting choices, among them the lines "Favorite problems note:" and "Kinds of content to capture:" when they are there. When `project.md` is missing, tell the user, offer `hsb-init`, and stop. Open the note `Project List.md` in the Projects folder and the favorite problems note when they exist. Done when you hold the folder of each category, the user's projects, and the favorite problems or the fact that there are none.
+1. **Context.** Open `<project>/HYPER-SECOND-BRAIN.md`, then `<project>/hyper-second-brain/project.md`; take the vault path, the folder of each category, the instruction files, and the user's lasting choices, among them the lines "Favorite problems note:" and "Kinds of content to capture:" when they are there. When `project.md` is missing, tell the user, offer `hsb-init`, and stop. Open the note `Project List.md` in the vault root and the favorite problems note when they exist. Done when you hold the folder of each category, the user's projects, and the favorite problems or the fact that there are none.
 2. **Know the request.** Decide the job:
    - whether something is worth keeping, or which of several items to keep: `references/keeping.md` → "Deciding what to keep";
    - the key points of an article, a book, a transcript, a video, a podcast, or a website: `references/source.md` → "A note from a source";

@@ -21,17 +21,17 @@ Usage:
 The work folder (cards, plan, journal, saved copies of edited notes) is a temporary folder outside the project and
 the vault, one for each skill that runs the script; --work names another one. Nothing is written into the vault
 except the changes of an applied plan.
-inbox scans the vault as scan does and writes the plan that archives the whole Inbox: a folder in Archives named
---name (by default the Inbox folder's name without its leading number, then today's date), created unless it
-exists, and one move row for each file and folder directly in the Inbox, the folder's _about.md left in place;
+inbox scans the vault as scan does and writes the plan that archives the whole Inbox: a folder in the day folder of
+Archives (today's date, YYYY-MM-DD, created unless it exists) named --name (by default the Inbox folder's name without
+its leading number), created unless it exists, and one move row for each file and folder directly in the Inbox, the folder's _about.md left in place;
 --reason is the reason the rows give. It refuses while a batch of the work folder has not been taken back or
 finished, and when the destination already holds an item of the same name.
-restart scans the vault as scan does and writes the plan that archives the vault for a fresh start: a new folder in Archives
-named --name (by default "Archive " and today's date), one folder in it for each of the Inbox, Projects, Areas and Resources
+restart scans the vault as scan does and writes the plan that archives the vault for a fresh start: a new folder in the day
+folder of Archives (today's date, created unless it exists) named --name (by default "Vault"), one folder in it for each of the Inbox, Areas and Resources
 folders that holds something, named as that folder, and one move row for each file and folder directly in them; it leaves in
-place the _about.md of each folder, the note "Project List.md" in Projects, hidden files and folders, the Archives folder's
-own contents, and everything outside the five category folders. It refuses while a batch of the work folder has not been taken
-back or finished, and when the folder --name names already exists.
+place the _about.md of each folder, the note "Project List.md" in the vault root, hidden files and folders, the Archives folder's
+own contents, and everything outside the four category folders. It refuses while a batch of the work folder has not been taken
+back or finished, and when the folder --name names already exists in the day folder.
 The plan is a JSON file (default <work>/plan.json): an array of rows {op, kind, from, to, reason, flag}, paths relative
 to the vault. op is move (a rename is a move to another name), mkdir (uses "to"), merge (the contents of the folder
 "from" go into the existing folder "to", then "from" is removed), rmdir (an empty folder), write (kind about: "to" is the
@@ -54,7 +54,7 @@ import crypto from 'node:crypto';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import {
-  FOLDER, CATEGORIES, PLACE_SKILL,
+  FOLDER, CATEGORIES, PLACE_SKILL, PROJECTS_DIR, PROJECT_LIST, projectLayout, archiveLoose,
   exists, isDir, readText, readManifest, parseProjectMd, skillVersion, compareVersions, localDay, obsidianRoot, lastingNames,
 } from './hsb-lib.mjs';
 
@@ -343,7 +343,7 @@ function noteFacts(text) {
   return { title: h ? h[1] : null, head: body.replace(/\s+/g, ' ').trim().slice(0, 300) };
 }
 
-/** The name the letter-case rule gives a first-level folder of a category: a project in capitals, an area with a capital first letter, a resource in lowercase. */
+/** The name the letter-case rule gives a folder: a project (in a folder named PROJECTS) in capitals, a first-level area with a capital first letter, a first-level resource in lowercase. */
 function caseName(category, name) {
   if (category === 'Projects') return name.toUpperCase();
   if (category === 'Resources') return name.toLowerCase();
@@ -460,12 +460,17 @@ function scanVault(c) {
   };
   const rootNames = new Set(CATEGORIES.map((k) => c.folders[k]));
   const known = new Set(c.project.other.map((o) => o.replace(/\/+$/, '')));
-  sign('outside-para', 'top-level folders outside the five PARA folders (the user decides how to treat the ones project.md lists)',
+  sign('outside-para', 'top-level folders outside the four category folders (the user decides how to treat the ones project.md lists)',
     dirs.filter((d) => !d.includes('/') && !rootNames.has(d)).map((d) => `${d} (${fileCount.get(d)} files${known.has(d) ? ', listed in project.md' : ''})`));
-  sign('root-file', 'files lying loose at the top of the vault', files.filter((f) => !f.rel.includes('/')).map((f) => f.rel));
-  const loose = ['Projects', 'Areas', 'Resources'].map((k) => c.folders[k]);
-  sign('loose-in-category', 'files lying directly in the Projects, Areas, or Resources folder instead of in the folder of what they serve',
-    files.filter((f) => !isAbout(f.rel) && loose.includes(posix.dirname(f.rel)) && !(posix.dirname(f.rel) === c.folders.Projects && /^project list\.md$/i.test(posix.basename(f.rel)))).map((f) => f.rel));
+  sign('root-file', 'files lying loose at the top of the vault (the Project List aside)', files.filter((f) => !f.rel.includes('/') && f.rel !== PROJECT_LIST).map((f) => f.rel));
+  const loose = ['Areas', 'Resources'].map((k) => c.folders[k]);
+  const isProjectsDir = (d) => posix.basename(d) === PROJECTS_DIR;
+  sign('loose-in-category', 'files lying directly in the Areas or Resources folder, or in a folder named PROJECTS, instead of in the folder of what they serve',
+    files.filter((f) => !isAbout(f.rel) && (loose.includes(posix.dirname(f.rel)) || isProjectsDir(posix.dirname(f.rel)))).map((f) => f.rel));
+  const layout = projectLayout(c.vaultDir, c.folders);
+  sign('projects-place', 'folders named PROJECTS that sit neither in an area nor in a sub-area (one sits in an area folder or in a folder directly inside it); their project folders go into the folder named PROJECTS of the area they serve', layout.misplaced);
+  sign('project-list-place', 'notes named Project List outside the vault root (the list sits in the vault root)', layout.listsElsewhere);
+  sign('archive-place', 'items directly in Archives instead of in a day folder (YYYY-MM-DD, the day they were archived); each goes into the day folder of its archive day, today when unknown', archiveLoose(c.vaultDir, c.folders));
   sign('empty-folder', 'folders with no file in them or under them (an _about.md alone does not count as a file)',
     dirs.filter((d) => fileCount.get(d) === 0 && !rootNames.has(d) && (posix.dirname(d) === '.' || rootNames.has(posix.dirname(d)) || fileCount.get(posix.dirname(d)) > 0)));
   sign('duplicate', 'files with identical content', dupGroups.map((g) => g.join(' = ')));
@@ -478,20 +483,27 @@ function scanVault(c) {
   sign('bad-name', 'names with an emoji or a character that file systems reserve', [...dirs, ...files.map((f) => f.rel)].filter((p) => nameBad(posix.basename(p))));
   const keepNames = c.project.lasting.some((l) => /^Folder names:\s*keep as they are/i.test(l));
   if (!keepNames) {
-    const wrong = ['Projects', 'Areas', 'Resources'].flatMap((k) => dirs.filter((d) => posix.dirname(d) === c.folders[k]).map((d) => [d, caseName(k, posix.basename(d))]))
+    const wrong = [...['Areas', 'Resources'].flatMap((k) => dirs.filter((d) => posix.dirname(d) === c.folders[k] && !isProjectsDir(d)).map((d) => [d, caseName(k, posix.basename(d))])),
+      ...layout.projects.map((p) => [p.path, caseName('Projects', p.name)])]
       .filter(([d, want]) => want !== posix.basename(d));
     const named = pathMentions(c, wrong.map(([d]) => d)); // a tool that writes to the old path would make a second folder
-    sign('name-case', 'first-level folders of Projects, Areas, or Resources whose names break the letter-case rule, with the name the rule gives (and the settings, templates, or instruction files that write the old path)',
+    sign('name-case', 'project folders and first-level folders of Areas or Resources whose names break the letter-case rule, with the name the rule gives (and the settings, templates, or instruction files that write the old path)',
       wrong.map(([d, want]) => `${d} -> ${want}${named.get(d).length ? ` (its path is written in: ${named.get(d).join(', ')})` : ''}`));
   }
-  sign('deep-folder', 'folders four or more levels below a PARA folder',
-    dirs.filter((d) => d.split('/').length >= 5 && rootNames.has(topOf(d))));
-  const plRel = files.map((f) => f.rel).find((p) => posix.dirname(p) === c.folders.Projects && /^project list\.md$/i.test(posix.basename(p)));
+  // inside a project, the levels count from its folder named PROJECTS, as from a category folder
+  const depth = (d) => {
+    const parts = d.split('/');
+    const i = parts.indexOf(PROJECTS_DIR);
+    return i > 0 && layout.right.includes(parts.slice(0, i + 1).join('/')) ? parts.length - i : parts.length;
+  };
+  sign('deep-folder', 'folders four or more levels below a category folder (inside a project, below its folder named PROJECTS)',
+    dirs.filter((d) => depth(d) >= 5 && rootNames.has(topOf(d))));
+  const plRel = files.map((f) => f.rel).find((p) => p === PROJECT_LIST);
   if (plRel) {
     const listed = [...textOf(plRel).matchAll(/^\s*\d+\.\s+(.+?)\s+by\s+.+?\s+\(Goal:/gm)].map((m) => m[1].trim());
     const notProjects = lastingNames(c.project.lasting, 'Not projects');
-    const folderNames = dirs.filter((d) => posix.dirname(d) === c.folders.Projects).map((d) => posix.basename(d)).filter((n) => !notProjects.includes(n));
-    sign('project-list', 'the Project List and the folders in Projects disagree',
+    const folderNames = layout.projects.map((p) => p.name).filter((n) => !notProjects.includes(n));
+    sign('project-list', 'the Project List and the project folders disagree',
       [...folderNames.filter((n) => !listed.includes(n)).map((n) => `folder without an entry: ${n}`), ...listed.filter((n) => !folderNames.includes(n)).map((n) => `entry without a folder: ${n}`)]);
   }
   sign('unresolved-link', 'links that point to nothing (they stay as they are)', unresolved.map((u) => `${u.file}: ${u.text}`));
@@ -626,15 +638,18 @@ if (command === 'inbox') {
     .map((e) => ({ name: e.name, kind: e.isDirectory() ? 'folder' : isMd(e.name) ? 'note' : 'document' }))
     .sort((a, b) => lt(a.name, b.name));
   if (!items.length) done(0, { status: 'empty', inbox }, `reorganize: ${ctx.vaultRel}/${inbox}/ holds nothing to archive`);
-  const name = args.name ?? `${inbox.replace(/^[\d\s._)-]+/, '') || inbox} ${args.today ?? localDay()}`;
+  const name = args.name ?? (inbox.replace(/^[\d\s._)-]+/, '') || inbox);
   if (nameBad(name) || !name.trim() || name.includes('/')) stop(1, `--name "${name}" is no usable folder name`);
-  const target = `${ctx.folders.Archives}/${name}`;
+  const day = `${ctx.folders.Archives}/${args.today ?? localDay()}`;
+  const target = `${day}/${name}`;
   const targetDir = path.join(ctx.vaultDir, target);
+  if (exists(path.join(ctx.vaultDir, day)) && !isDir(path.join(ctx.vaultDir, day))) stop(1, `${ctx.vaultRel}/${day} is a file`);
   if (exists(targetDir) && !isDir(targetDir)) stop(1, `${ctx.vaultRel}/${target} is a file`);
   const taken = items.filter((it) => exists(path.join(targetDir, it.name))).map((it) => it.name);
   if (taken.length) stop(1, `${ctx.vaultRel}/${target}/ already holds ${taken.join(', ')}; give another --name`);
   const reason = args.reason ?? 'the Inbox archived whole';
   const rows = [
+    ...(isDir(path.join(ctx.vaultDir, day)) ? [] : [{ op: 'mkdir', kind: 'folder', to: day, reason, flag: 'ok' }]),
     ...(isDir(targetDir) ? [] : [{ op: 'mkdir', kind: 'folder', to: target, reason, flag: 'ok' }]),
     ...items.map((it) => ({ op: 'move', kind: it.kind, from: `${inbox}/${it.name}`, to: `${target}/${it.name}`, reason, flag: 'ok' })),
   ];
@@ -652,23 +667,25 @@ if (command === 'restart') {
   const dir = path.join(ctx.work, 'batches');
   const open = exists(dir) ? fs.readdirSync(dir).filter((n) => /^\d+$/.test(n) && !readJson(path.join(dir, n, 'journal.json')).undone) : [];
   if (open.length) stop(1, `batch ${open.at(-1)} of the work folder ${ctx.work} is not finished: run finish once the user is content with it, or undo, then restart again`);
-  const name = args.name ?? `Archive ${args.today ?? localDay()}`;
+  const name = args.name ?? 'Vault';
   if (nameBad(name) || !name.trim() || name.includes('/')) stop(1, `--name "${name}" is no usable folder name`);
-  const target = `${ctx.folders.Archives}/${name}`;
+  const day = `${ctx.folders.Archives}/${args.today ?? localDay()}`;
+  const target = `${day}/${name}`;
   const targetDir = path.join(ctx.vaultDir, target);
-  if (exists(targetDir)) stop(1, `${ctx.vaultRel}/${target} already exists; give another --name`);
-  const LIST = 'Project List.md'; // the list stays in Projects: the rebuild starts from it
-  const groups = ['Inbox', 'Projects', 'Areas', 'Resources'].map((cat) => {
+  if (exists(path.join(ctx.vaultDir, day)) && !isDir(path.join(ctx.vaultDir, day))) stop(1, `${ctx.vaultRel}/${day} is a file`);
+  if (exists(targetDir)) stop(1, `${ctx.vaultRel}/${target} already exists in the day folder; give another --name`);
+  const LIST = PROJECT_LIST; // the list stays in the vault root: the rebuild starts from it
+  const groups = ['Inbox', 'Areas', 'Resources'].map((cat) => {
     const folder = ctx.folders[cat];
     const items = folder && isDir(path.join(ctx.vaultDir, folder)) ? fs.readdirSync(path.join(ctx.vaultDir, folder), { withFileTypes: true })
-      .filter((e) => !e.name.startsWith('.') && !e.isSymbolicLink() && e.name !== ABOUT && !(cat === 'Projects' && e.name === LIST) && (e.isFile() || e.isDirectory()))
+      .filter((e) => !e.name.startsWith('.') && !e.isSymbolicLink() && e.name !== ABOUT && (e.isFile() || e.isDirectory()))
       .map((e) => ({ name: e.name, kind: e.isDirectory() ? 'folder' : isMd(e.name) ? 'note' : 'document' }))
       .sort((a, b) => lt(a.name, b.name)) : [];
     return { folder, items };
   }).filter((g) => g.items.length);
-  if (!groups.length) done(0, { status: 'empty' }, 'reorganize: the Inbox, Projects, Areas and Resources folders hold nothing to archive');
+  if (!groups.length) done(0, { status: 'empty' }, 'reorganize: the Inbox, Areas and Resources folders hold nothing to archive');
   const reason = args.reason ?? 'the vault archived for a fresh start';
-  const rows = [{ op: 'mkdir', kind: 'folder', to: target, reason, flag: 'ok' }];
+  const rows = [...(isDir(path.join(ctx.vaultDir, day)) ? [] : [{ op: 'mkdir', kind: 'folder', to: day, reason, flag: 'ok' }]), { op: 'mkdir', kind: 'folder', to: target, reason, flag: 'ok' }];
   for (const g of groups) {
     rows.push({ op: 'mkdir', kind: 'folder', to: `${target}/${g.folder}`, reason, flag: 'ok' });
     rows.push(...g.items.map((it) => ({ op: 'move', kind: it.kind, from: `${g.folder}/${it.name}`, to: `${target}/${g.folder}/${it.name}`, reason, flag: 'ok' })));

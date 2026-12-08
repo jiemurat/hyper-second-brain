@@ -4,7 +4,7 @@ description: Keeps the user's Project List and runs a project's start, changes, 
 compatibility: Requires Node.js 18 or newer.
 license: MIT
 metadata:
-  version: "1.0.2"
+  version: "2.0.0"
   package: "@jiemurat/hyper-second-brain"
 ---
 
@@ -30,7 +30,7 @@ The script runs as `node <skill>/scripts/hsb-state.mjs <command> --root <project
 1. **Context.**
    - Open `<project>/HYPER-SECOND-BRAIN.md`, then `<project>/hyper-second-brain/project.md`, and take the folder of each category, the instruction files, the project rules, and the user's decisions and lasting choices. When `project.md` is missing, tell the user, offer `hsb-init`, and stop. When a section of `HYPER-SECOND-BRAIN.md` that this skill names is missing, tell the user and offer `hsb-doctor`.
    - Open each instruction file that `project.md` lists and that exists, and the `AGENTS.md` or `CLAUDE.md` in `<project>` when you have not read it in this session.
-   - Open the note `Project List.md` in the Projects folder when it exists, and list the folders in Projects and in Archives.
+   - Open the note `Project List.md` in the vault root when it exists, and list the project folders (the folders inside each `PROJECTS` folder of an area or a sub-area) and the archived project folders (the folders inside the day folders of Archives).
    - Read `../hsb-place-an-item/SKILL.md` and `../hsb-place-an-item/references/placement.md` (the skill `hsb-place-an-item` sits in the folder next to this skill's folder). When either is missing, tell the user to reinstall the skills with `npx @jiemurat/hyper-second-brain@latest init` in `<project>`, and stop.
    - Run `list --skill hsb-projects`. Its exit code says what to do:
      - 0: the output lists the open questions of this skill, each with its number, date, item, and question (none while the file does not exist yet).
@@ -38,7 +38,7 @@ The script runs as `node <skill>/scripts/hsb-state.mjs <command> --root <project
      - 2: a usage error; the message says what to fix.
      - 3: hyper-second-brain is not set up here. Offer `hsb-init` and stop.
 
-   Done when you hold the folder of each category, the lasting choices, the list and the project folders as they are, the rules of placing, and the open questions of this skill.
+   Done when you hold the folder of each category, the areas and sub-areas, the lasting choices, the list and the project folders as they are, the rules of placing, and the open questions of this skill.
 2. **Know the request.** Decide which jobs the user's words ask for: build the list, review the list, start a project, change a project (rename, split, shrink its scope), finish a project (completed, paused, cancelled, or handed over), reopen a project. Efforts the user names that are neither on the list nor in Archives go through `references/lifecycle.md` → "Projects from efforts" first; a project in Archives is reopened. Put an open question that bears on these jobs to the user together with your other questions. Done when every part of the request has a job, or a question to the user.
 3. **Do the jobs.** Build and review the list as `references/project-list.md` says; start, change, finish, and reopen a project as `references/lifecycle.md` says. Change an entry in the same step as its folder (`HYPER-SECOND-BRAIN.md` → "Project List"). Done when each job reached the "Done when" of its section in the reference.
 4. **Keep the open questions.** For each question the user leaves open that the next run needs (a project in the making, a timeframe too rough to compare with today, a list the user wants built later), run `ask --skill hsb-projects --about <the project or item, as the vault or the user names it> --question <the question in English>`; a question the user answers in this run needs no record. When the user answers an open question, apply the answer and run `answer --id <number>`. The exit codes of `ask` and `answer`:
@@ -48,7 +48,7 @@ The script runs as `node <skill>/scripts/hsb-state.mjs <command> --root <project
    - 3: hyper-second-brain is not set up here.
 
    Done when every question the user left open is kept and every answered one is removed.
-5. **Describe the folders.** For each folder this run created, moved material into, archived, or reopened, create or update its `_about.md` and the one of the folder it went into, as `references/folder-about.md` says for placing items; in a folder that went to Archives, the purpose says what it holds and why it is inactive. Done when each of those folders has an `_about.md` that is true.
+5. **Describe the folders.** For each folder this run created, moved material into, archived, or reopened, create or update its `_about.md` and the one of the folder it went into (for a folder that went into a `PROJECTS` folder, the one of its area or sub-area), as `references/folder-about.md` says for placing items; in a folder that went to Archives, the purpose says what it holds and why it is inactive. A day folder of Archives gets no `_about.md`: the one of Archives says that it holds day folders. Done when each of those folders has an `_about.md` that is true.
 6. **Report and ask.** Write the report in the chat, in the user's language:
    - each project you created, renamed, split, archived, or reopened, spelled exactly as in the vault, with its place on the list;
    - what you brought into a project and from where, and what left a finished project and where it went;

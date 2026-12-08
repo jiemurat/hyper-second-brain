@@ -24,7 +24,7 @@ Done when every Inbox item is placed, archived with the Inbox, or waits for the 
 
 ## Additions
 
-- **Bare links.** A note outside Archives that holds little more than a web link is a read-later item. Show the user up to five of them, and ask for each whether it stays for later or goes to Archives; move each as the user says. Skip this when the vault has none.
+- **Bare links.** A note outside Archives that holds little more than a web link is a read-later item. Show the user up to five of them, and ask for each whether it stays for later or goes to Archives; move each as the user says, an archived one into today's day folder of Archives. Skip this when the vault has none.
 - **Other inboxes.** Ask once whether the user's other inboxes hold anything for the vault: action items and notes in email, follow-ups and preparations in the calendar for the past two weeks and the coming two, files on the desktop. Offer to take the text the user gives you into the Inbox, and place it in this review.
 - **A first output.** When a project near the top of the list keeps gathering material but its folder holds no draft or other output, suggest the smallest piece the user could produce from it (`hsb-create`). Skip this when every top project has one.
 - **Favorite problems.** When a "Favorite problems note:" line under "Lasting choices" gives a path, test every item placed in step 1 against each question in that note, and name in the report the strongest hits, three at most, each with the question it bears on. Skip this without such a note.

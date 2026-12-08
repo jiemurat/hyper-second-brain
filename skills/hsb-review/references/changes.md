@@ -27,7 +27,7 @@ The moves to expect:
 - Areas → Projects: a one-time effort grows out of a responsibility. Start the project from the ideas the area already holds.
 - Projects → Areas: a project's result becomes routine, such as a training plan that becomes an exercise area.
 - Areas → Resources: the user wants to share what an area holds, such as a list of event venues. Move the material that is free of personal and sensitive details and clear to others into a Resources folder for its topic; leave the rest in the area and tell the user.
-- Areas and Resources → Archives: the user gives up a responsibility or loses interest in a topic. Move the folder to Archives under its own name.
+- Areas and Resources → Archives: the user gives up a responsibility or loses interest in a topic. Move the folder into today's day folder of Archives under its own name.
 - Archives → Projects: past work serves a new effort, such as the plans of an event the user ran before (`../hsb-projects/references/lifecycle.md` → "Starting a project").
 
 ## Reflecting on areas and resources

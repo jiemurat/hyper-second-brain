@@ -20,7 +20,7 @@ import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import {
-  FOLDER, MANIFEST, RULES_FILE, RULES_SECTIONS, CATEGORIES, START,
+  FOLDER, MANIFEST, RULES_FILE, RULES_SECTIONS, CATEGORIES, START, PROJECTS_DIR, PROJECT_LIST, DAY_FOLDER, projectLayout, archiveLoose, newName, DEFAULT_STYLE,
   exists, isDir, readText, posix, readManifest, planEntryFiles, appendBlock, insertSessionStartItem, pointerBlock, pointerLine, pointerFor,
   parseProjectMd, lastingNames, rulesText, rulesTemplateHash, skillVersion, compareVersions, daysBetween, localDay, walkFiles, render, STATE, readState, reviewStatus,
 } from './hsb-lib.mjs';
@@ -126,7 +126,7 @@ function inspect() {
     project = parseProjectMd(readText(projectFile));
     const missing = CATEGORIES.filter((c) => !project.folders[c]);
     if (!project.vault || missing.length) add('project.md', 'fail', `${FOLDER}/project.md lacks ${!project.vault ? 'the Vault line' : `the folder row for ${missing.join(', ')}`}`);
-    else add('project.md', 'ok', 'project.md names the vault and all five folders');
+    else add('project.md', 'ok', 'project.md names the vault and all four folders');
   }
 
   const vaultRel = project?.vault || 'vault';
@@ -144,8 +144,8 @@ function inspect() {
       if (!name) continue;
       if (!isDir(path.join(vaultDir, name))) add(`folder:${c}`, 'fail', `${c} is mapped to ${vaultRel}/${name}, which does not exist`, { fixable: '--fix creates it empty' });
     }
-    if (!findings.some((f) => f.id.startsWith('folder:'))) add('folders', 'ok', 'every mapped PARA folder exists');
-    const defaults = CATEGORIES.map((c, i) => `${i} ${c}`);
+    if (!findings.some((f) => f.id.startsWith('folder:'))) add('folders', 'ok', 'every mapped category folder exists');
+    const defaults = CATEGORIES.map((c) => newName(c, DEFAULT_STYLE));
     const differs = CATEGORIES.filter((c, i) => project.folders[c] && project.folders[c] !== defaults[i]);
     if (differs.length) {
       const pairs = differs.map((c) => `${c} is "${project.folders[c]}" (the package's default: "${defaults[CATEGORIES.indexOf(c)]}")`);
@@ -239,39 +239,46 @@ function inspect() {
       add('inbox', 'ok', `the Inbox holds ${inbox} files`, { data: { inbox } });
     }
 
-    // the folder description files: the category folders and the folders directly inside them
+    // the folder description files: the category folders, the folders directly inside them (in Archives, inside its day folders), and the project folders
+    const layout = project.folders.Areas && isDir(path.join(vaultDir, project.folders.Areas))
+      ? projectLayout(vaultDir, project.folders) : { right: [], misplaced: [], projects: [], listsElsewhere: [] };
     const described = [];
     const withoutAbout = [];
     for (const c of CATEGORIES) {
       const name = project.folders[c];
       const base = name && path.join(vaultDir, name);
       if (!base || !isDir(base)) continue;
-      const folders = [name, ...fs.readdirSync(base, { withFileTypes: true }).filter((e) => e.isDirectory() && !e.name.startsWith('.')).map((e) => `${name}/${e.name}`)];
+      const subdirs = (rel) => fs.readdirSync(path.join(vaultDir, rel), { withFileTypes: true }).filter((e) => e.isDirectory() && !e.name.startsWith('.')).map((e) => `${rel}/${e.name}`);
+      const folders = [name, ...subdirs(name).flatMap((d) => (c === 'Archives' && DAY_FOLDER.test(path.posix.basename(d)) ? subdirs(d) : [d]))];
       for (const d of folders) (exists(path.join(vaultDir, d, '_about.md')) ? described : withoutAbout).push(d);
     }
+    for (const p of layout.projects) (exists(path.join(vaultDir, p.path, '_about.md')) ? described : withoutAbout).push(p.path);
     vault.aboutFiles = described.length;
-    add('about-files', withoutAbout.length ? 'info' : 'ok', `${described.length} of ${described.length + withoutAbout.length} category folders and folders directly inside them have an _about.md${withoutAbout.length ? `; without one: ${withoutAbout.slice(0, 8).join(', ')}${withoutAbout.length > 8 ? ', ...' : ''}` : ''}`, { data: { described: described.length, without: withoutAbout.length } });
+    add('about-files', withoutAbout.length ? 'info' : 'ok', `${described.length} of ${described.length + withoutAbout.length} category folders, folders directly inside them, and project folders have an _about.md${withoutAbout.length ? `; without one: ${withoutAbout.slice(0, 8).join(', ')}${withoutAbout.length > 8 ? ', ...' : ''}` : ''}`, { data: { described: described.length, without: withoutAbout.length } });
 
-    // the Project List names each project folder once (names and entry numbers only, never the text of an entry)
-    const projectsName = project.folders.Projects;
-    const projectsDir = projectsName && path.join(vaultDir, projectsName);
-    if (projectsDir && isDir(projectsDir)) {
-      const notProjects = lastingNames(project.lasting, 'Not projects'); // containers and umbrellas the user keeps off the list
-      const projectFolders = fs.readdirSync(projectsDir, { withFileTypes: true }).filter((e) => e.isDirectory() && !e.name.startsWith('.') && !notProjects.includes(e.name)).map((e) => e.name);
-      const listFile = path.join(projectsDir, 'Project List.md');
-      if (exists(listFile)) {
-        // an entry names the longest folder name it starts with, followed by anything but a letter or a digit
-        const entries = readText(listFile).split(/\r?\n/).map((l) => /^\s*\d+[.)]\s+(?:\[\[|\*\*|`)?(.*)$/.exec(l)?.[1]).filter((e) => e !== undefined);
-        const owner = (e) => projectFolders.filter((f) => e.startsWith(f) && !/[\p{L}\p{N}]/u.test(e[f.length] ?? '')).sort((a, b) => b.length - a.length)[0];
-        const owners = entries.map(owner);
-        const unlisted = projectFolders.filter((f) => !owners.includes(f));
-        const orphans = owners.map((o, i) => (o ? null : i + 1)).filter(Boolean);
-        const data = { entries: entries.length, folders: projectFolders.length, unlisted: unlisted.length, orphans: orphans.length };
-        if (unlisted.length || orphans.length) {
-          add('project-list', 'warn', `the Project List and the project folders differ: ${[unlisted.length ? `folders without an entry: ${unlisted.join(', ')}` : '', orphans.length ? `entries that name no folder: ${orphans.join(', ')}` : ''].filter(Boolean).join('; ')}`, { data });
-        } else add('project-list', 'ok', `the Project List names each of the ${projectFolders.length} project folders`, { data });
-      } else if (projectFolders.length) add('project-list', 'info', `${projectFolders.length} project folders and no Project List`, { data: { folders: projectFolders.length } });
-    }
+    // the projects: each folder named PROJECTS sits in an area or a sub-area; the Project List, in the vault root, names each project folder once
+    // (names, paths and entry numbers only, never the text of an entry)
+    const some = (items) => `${items.slice(0, 8).join(', ')}${items.length > 8 ? ', ...' : ''}`;
+    if (layout.misplaced.length) add('projects-place', 'warn', `folders named ${PROJECTS_DIR} that sit neither in an area nor in a sub-area (one sits in an area folder or in a folder directly inside it): ${some(layout.misplaced)}`, { data: { misplaced: layout.misplaced.length } });
+    const loose = archiveLoose(vaultDir, project.folders);
+    if (loose.length) add('archive-place', 'warn', `items directly in Archives instead of in a day folder (YYYY-MM-DD, the day they were archived): ${some(loose)}`, { data: { loose: loose.length } });
+    if (layout.listsElsewhere.length) add('project-list-place', 'warn', `a Project List outside the vault root (it belongs in the root): ${some(layout.listsElsewhere)}`, { data: { elsewhere: layout.listsElsewhere.length } });
+    const notProjects = lastingNames(project.lasting, 'Not projects'); // containers and umbrellas the user keeps off the list
+    const projectFolders = layout.projects.filter((p) => !notProjects.includes(p.name));
+    const listFile = path.join(vaultDir, PROJECT_LIST);
+    if (exists(listFile)) {
+      // an entry names the longest folder name it starts with, followed by anything but a letter or a digit
+      const names = projectFolders.map((p) => p.name);
+      const entries = readText(listFile).split(/\r?\n/).map((l) => /^\s*\d+[.)]\s+(?:\[\[|\*\*|`)?(.*)$/.exec(l)?.[1]).filter((e) => e !== undefined);
+      const owner = (e) => names.filter((f) => e.startsWith(f) && !/[\p{L}\p{N}]/u.test(e[f.length] ?? '')).sort((a, b) => b.length - a.length)[0];
+      const owners = entries.map(owner);
+      const unlisted = projectFolders.filter((p) => !owners.includes(p.name)).map((p) => p.path);
+      const orphans = owners.map((o, i) => (o ? null : i + 1)).filter(Boolean);
+      const data = { entries: entries.length, folders: projectFolders.length, unlisted: unlisted.length, orphans: orphans.length };
+      if (unlisted.length || orphans.length) {
+        add('project-list', 'warn', `the Project List and the project folders differ: ${[unlisted.length ? `folders without an entry: ${unlisted.join(', ')}` : '', orphans.length ? `entries that name no folder: ${orphans.join(', ')}` : ''].filter(Boolean).join('; ')}`, { data });
+      } else add('project-list', 'ok', `the Project List names each of the ${projectFolders.length} project folders`, { data });
+    } else if (projectFolders.length) add('project-list', 'info', `${projectFolders.length} project folders and no Project List in the vault root`, { data: { folders: projectFolders.length } });
 
     // the weekly and monthly reviews: when each last ran (hyper-second-brain/state.json)
     let state = null;

@@ -6,21 +6,25 @@ it runs from the skill folder and is not copied into the project. Node 18 or new
 Usage:
   node <skill>/scripts/scaffold.mjs --root <project> [--vault vault] [--plan] [--json]
                                     [--create-vault] [--map Category=Folder ...] [--pointer-text File=Line ...]
+                                    [--list-title Title]
 
 It writes HYPER-SECOND-BRAIN.md (the general rules of the package) into the project root, writes
-<project>/hyper-second-brain/project.md (the vault path, the PARA folder map, the other top-level
-folders) and .manifest.json, creates the vault and the PARA folders that are missing, and adds the
+<project>/hyper-second-brain/project.md (the vault path, the category folder map, the other top-level
+folders) and .manifest.json, creates the vault, the category folders and the Project List ("Project List.md" in
+the vault root) that are missing, and adds the
 pointer line to the agent's instruction files. A file that is already there stays as it is. It never
 renames or deletes anything, and it leaves the text of existing instruction files as it is.
 
 --plan            print what would happen and write nothing
 --json            print the result as JSON
 --create-vault    create the vault folder although the project root itself looks like a vault
---map C=Folder    use this existing folder of the vault for the category C (Inbox, Projects, Areas,
+--map C=Folder    use this existing folder of the vault for the category C (Inbox, Areas,
                   Resources, Archives); needed when two folders compete for one category
 --pointer-text F=L  write the pointer line L into the instruction file F (AGENTS.md or CLAUDE.md) instead of
                   the English line: the agent translates the line into the language of that file. L must be
                   one line that names HYPER-SECOND-BRAIN.md
+--list-title T    the title of a new Project List (default "Project List"): the agent translates it into the
+                  language of the conversation; the file name stays "Project List.md"
 Exit codes: 0 done (or planned), 2 usage, 3 already installed, 4 the root looks like a vault (ask the
 user), 5 two folders compete for a category (ask the user).
 */
@@ -29,7 +33,7 @@ import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import {
-  FOLDER, MANIFEST, RULES_FILE, CATEGORIES,
+  FOLDER, MANIFEST, RULES_FILE, CATEGORIES, PROJECT_LIST,
   exists, isDir, readText, posix, pointerBlock, pointerLine, pointerTextProblem,
   detectPara, styleOf, newName, DEFAULT_STYLE, planEntryFiles, appendBlock, insertSessionStartItem, render, readManifest, rulesText, rulesTemplateHash,
 } from './hsb-lib.mjs';
@@ -42,7 +46,7 @@ function usage(message) {
   process.exit(2);
 }
 
-const args = { root: null, vault: 'vault', plan: false, json: false, createVault: false, map: {}, pointerText: {} };
+const args = { root: null, vault: 'vault', plan: false, json: false, createVault: false, map: {}, pointerText: {}, listTitle: 'Project List' };
 const argv = process.argv.slice(2);
 for (let i = 0; i < argv.length; i++) {
   const a = argv[i];
@@ -61,6 +65,9 @@ for (let i = 0; i < argv.length; i++) {
     const problem = pointerTextProblem(m[2]);
     if (problem) usage(`--pointer-text ${m[1]}: ${problem}`);
     args.pointerText[m[1]] = m[2];
+  } else if (a === '--list-title') {
+    args.listTitle = argv[++i] || '';
+    if (!args.listTitle.trim() || /[\r\n]/.test(args.listTitle)) usage('--list-title takes a one-line title');
   } else if (a === '--help' || a === '-h') usage();
   else usage(`unknown argument ${a}`);
 }
@@ -159,6 +166,8 @@ const targetDir = path.join(root, FOLDER);
 const rulesFile = path.join(root, RULES_FILE);
 const rulesExists = exists(rulesFile);
 const projectMdExists = exists(path.join(targetDir, 'project.md'));
+const listFile = path.join(vaultDir, PROJECT_LIST);
+const listExists = exists(listFile);
 
 // what each kind of action does to an instruction file: [in the plan, once done]
 const ENTRY_TEXT = {
@@ -172,6 +181,7 @@ const ENTRY_TEXT = {
 const describe = (applied = false) => [
   `vault   ${vaultRel}/ ${vaultExists ? '(found)' : applied ? '(created)' : '(to create)'}`,
   ...Object.entries(mapping).map(([c, m]) => `map     ${c} -> ${m.folder}${m.create ? (applied ? ' (created)' : ' (to create)') : ''}`),
+  `list    ${vaultRel}/${PROJECT_LIST} ${listExists ? '(found; it stays as it is)' : applied ? '(created)' : '(to create)'}`,
   ...(other.length ? other.map((o) => `outside PARA: ${o}`) : ['outside PARA: none']),
   ...(instructionFiles.length ? instructionFiles.map((f) => `instruction file in the vault: ${f} (stays as it is; it gets no pointer line)`) : ['instruction files in the vault: none']),
   `package ${[[RULES_FILE, rulesExists], [`${FOLDER}/project.md`, projectMdExists], [`${FOLDER}/${MANIFEST}`, false]]
@@ -211,6 +221,10 @@ const mk = (dir) => {
 };
 mk(vaultDir);
 for (const m of Object.values(mapping)) if (m.create) mk(path.join(vaultDir, m.folder));
+if (!listExists) {
+  fs.writeFileSync(listFile, `# ${args.listTitle}\n`);
+  created.push(posix(path.relative(root, listFile)));
+}
 
 mk(targetDir);
 if (rulesExists) kept.push(RULES_FILE);
@@ -226,7 +240,6 @@ else {
   fs.writeFileSync(projectMd, render(readText(path.join(SKILL, 'templates', 'project.md.tmpl')), {
     vault: vaultRel,
     inbox: mapping.Inbox.folder,
-    projects: mapping.Projects.folder,
     areas: mapping.Areas.folder,
     resources: mapping.Resources.folder,
     archives: mapping.Archives.folder,

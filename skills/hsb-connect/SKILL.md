@@ -4,7 +4,7 @@ description: Gives the notes of the user's second-brain vault tags, links to rel
 compatibility: Requires Node.js 18 or newer.
 license: MIT
 metadata:
-  version: "1.0.2"
+  version: "2.0.0"
   package: "@jiemurat/hyper-second-brain"
 ---
 

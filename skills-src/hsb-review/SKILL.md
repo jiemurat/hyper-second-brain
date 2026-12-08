@@ -71,7 +71,7 @@ The script `hsb-state.mjs` runs as `node <skill>/scripts/hsb-state.mjs <command>
 | `references/weekly.md` | The weekly review: the Inbox, the projects, the questions about changes, the additions | Step 3 |
 | `references/monthly.md` | The monthly review: goals, projects, areas, ideas kept for later, recurring themes, priorities | Step 3 |
 | `references/changes.md` | Moving material after a change in the user's roles, responsibilities, or interests; reflecting on areas and resources | Steps 2 and 3 |
-| `references/inbox-archive.md` | Archiving the whole Inbox into one dated folder of Archives | Step 3, when the user chooses it |
+| `references/inbox-archive.md` | Archiving the whole Inbox into one folder in the day folder of Archives | Step 3, when the user chooses it |
 | `references/folder-about.md` | The `_about.md` note of a folder: which folders get one, what goes in it, how to write or update it | Step 3 when you move material, and step 5 |
 | `../hsb-place-an-item/SKILL.md` | The rules of placing one item and the steps that decide where it goes | Step 1, and for the Inbox items |
 | `../hsb-place-an-item/references/placement.md` | Telling the categories apart, choosing the folder, one item one place, the report | Steps 1 and 3 |

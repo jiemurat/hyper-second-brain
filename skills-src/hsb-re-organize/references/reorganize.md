@@ -12,7 +12,7 @@ This reference holds the rules that belong to reorganizing a whole vault. The ru
 
 ## The order of the work
 
-1. Decide the structure first: which project, area, resource, and archive folders the vault should hold. Take the user's current projects (the Project List, else the folders in Projects) and areas as the anchors; judge every other folder against them.
+1. Decide the structure first: which project, area, resource, and archive folders the vault should hold. Take the user's current projects (the Project List, else the project folders in the `PROJECTS` folders of the areas) and areas as the anchors; judge every other folder against them.
 2. Decide the items next: every file that is not in a folder that already serves its place gets a place.
 3. Write the rows in the order the script runs them: the `mkdir` rows, then the moves (a folder before what moves into it), then the `rmfile` and `write` rows for the `_about.md` files, then the `merge` rows, then the `rmdir` rows for the folders the moves left empty. An `_about.md` row describes its folder after the rows applied with it; a later round updates it.
 
@@ -24,15 +24,18 @@ The script prints the signs that names and layout show. Judge the rest from the 
 
 | Sign | What to do |
 |---|---|
-| `outside-para` (a top-level folder outside the five) | When every file of the folder belongs to one place, move the files (the folder whole when it fits), as `doubt` rows, however many places the files go to. `HYPER-SECOND-BRAIN.md` → "Folders and names" lets such a folder stay until the user says how to treat it: the user asking for this reorganization and saying yes to the table is that decision. When the destination folder exists, a `merge` row moves the whole content and removes the folder; when only some files go, write a row per file. An `rmdir` row follows when the moves empty the folder. When its files belong to several places, place each file by the order of the work; when none of them has a place (a folder whose files all wait for an answer counts too), write no row: leave the folder and put it to the user in the questions. |
+| `outside-para` (a top-level folder outside the four category folders; an old top-level folder of projects is one: each project folder in it goes into the `PROJECTS` folder of the area or sub-area it serves) | When every file of the folder belongs to one place, move the files (the folder whole when it fits), as `doubt` rows, however many places the files go to. `HYPER-SECOND-BRAIN.md` → "Folders and names" lets such a folder stay until the user says how to treat it: the user asking for this reorganization and saying yes to the table is that decision. When the destination folder exists, a `merge` row moves the whole content and removes the folder; when only some files go, write a row per file. An `rmdir` row follows when the moves empty the folder. When its files belong to several places, place each file by the order of the work; when none of them has a place (a folder whose files all wait for an answer counts too), write no row: leave the folder and put it to the user in the questions. |
 | `root-file`, `loose-in-category` | Move each file into the folder of what it serves, else into the Inbox. |
 | `empty-folder` | A folder with only its `_about.md` counts as empty: add an `rmfile` row for the file, then an `rmdir` row: flag `ok` when the plan's own moves empty the folder, `doubt` when it was empty before the plan; an empty folder holds nothing, so the user's yes to the table covers its removal. |
-| `duplicate` | The sign leaves out notes with no text after their properties, copies of a template, and groups whose every name is listed under "Lasting choices" as ``- Ignore names: `name`, `name` ``. When the user says a group repeats by design, add its names to that line. Otherwise follow "One item, one place" in `placement.md`: write no row, and ask the user in the questions which copy is current, naming both paths. The question lives in your report only; keep it in the questions of each report until the user answers. After the answer, one row moves the other copy into an archive folder (the script has no delete; taking something out of the user's way means moving it to Archives). |
+| `duplicate` | The sign leaves out notes with no text after their properties, copies of a template, and groups whose every name is listed under "Lasting choices" as ``- Ignore names: `name`, `name` ``. When the user says a group repeats by design, add its names to that line. Otherwise follow "One item, one place" in `placement.md`: write no row, and ask the user in the questions which copy is current, naming both paths. The question lives in your report only; keep it in the questions of each report until the user answers. After the answer, one row moves the other copy into today's day folder of Archives (the script has no delete; taking something out of the user's way means moving it to Archives). |
 | `same-name` | Two files with one name and different content: write no row for either, and ask which is current, naming both paths (a document is never renamed and nothing is overwritten). A name in three or more folders, or on the `Ignore names` line, repeats by design and is left out; when the user says a pair repeats by design, add the name to that line. |
 | `vague-name` | Retitle a note with a `move` row to a clear name (a document keeps its name); an item that waits for an answer keeps its name until then. |
 | `name-case` | Write no row for it yet. Ask once, in its own question before you write the plan: each folder as "old name → new name", with the name the sign gives, and whether to rename them. An item that ends with `its path is written in:` names the settings, templates, or instruction files that write the old path: name them in the question and recommend keeping that folder's name. On the yes, write a `move` row of kind `folder` for each, to the new name; on a no, write `- Folder names: keep as they are` under "Lasting choices", and the script leaves the sign out from then on. |
 | `bad-name` | Propose a name without the emoji or the reserved character as a `move` row. |
 | `project-list` | Update the Project List after the apply (step 8 of SKILL.md). A folder the user keeps off the list (a container or an umbrella of projects) goes under "Lasting choices" as ``- Not projects: `NAME` ``, and the sign leaves it out. |
+| `projects-place` (a folder named `PROJECTS` that sits neither in an area nor in a sub-area) | Move each project folder in it into the `PROJECTS` folder of the area or sub-area it serves, as `doubt` rows; when no area fits, ask which one it serves. Then remove the emptied folder. |
+| `project-list-place` (a Project List outside the vault root) | Write no row for it: ask the user whether to merge it into the list in the vault root; edit the lists only on a yes, after the apply (step 8 of SKILL.md). |
+| `archive-place` (an item directly in Archives, not in a day folder) | Move it into a day folder of Archives (`<Archives>/<YYYY-MM-DD>/<name>`), the day it was archived when its `_about.md` or git says, else today, as `ok` rows; a `mkdir` row creates a missing day folder first. |
 | `deep-folder` | Look at what the nesting holds; flatten it only when the user asked for subfolders to go. |
 | `unresolved-link`, `ambiguous-link` | Leave them as they are and count them in the report. |
 | `inbox-size` | Offer the sort in this plan; archiving a whole Inbox is a separate decision of the user. |
@@ -53,7 +56,7 @@ Signs only you can judge:
 - Split a folder that serves two places by moving the items that leave; each destination folder is a `mkdir` row first.
 - Leave the inside of a project, area, resource, or archive folder as it arrives. An item inside a folder that does not serve it gets a row to its own place; the rest of the folder stays untouched, and no subfolder is created.
 - Move a folder whole when all its content serves one place. Give each such move one row, whatever the file count.
-- Name a new or renamed folder as `HYPER-SECOND-BRAIN.md` → "Folders and names" says. A renamed folder in Projects, Areas, or Resources gets a row of its own; the five PARA folders are not renamed or moved by the script, and a change in their set is the user's decision.
+- Name a new or renamed folder as `HYPER-SECOND-BRAIN.md` → "Folders and names" says. A renamed project, area, sub-area, or resource folder gets a row of its own; the four category folders are not renamed or moved by the script, and a change in their set is the user's decision.
 
 ## Writing the rows
 
@@ -65,7 +68,7 @@ The plan is a JSON array in `<work>/plan.json`. Each row has `op`, `kind`, `reas
 | Move or rename a note | `op` move, `kind` note, `from` and `to` full paths |
 | Move a document | `op` move, `kind` document, same file name in `to` |
 | Move a folder whole | `op` move, `kind` folder |
-| Archive | `op` move into an archive folder of the Archives folder that is named for what the item served (a `mkdir` row creates it first), the item's own name kept |
+| Archive | `op` move into the archived folder of what the item served, in its day folder of Archives; when there is none, into a folder named for what the item served, in today's day folder (`<Archives>/<YYYY-MM-DD>/`; `mkdir` rows create the day folder and the folder first), the item's own name kept |
 | Describe a folder | `op` write, `kind` about, `to` the path of its `_about.md`, `text` the whole new text of the file (create or update; `references/folder-about.md` says what it holds) |
 | Remove the `_about.md` of a folder that goes | `op` rmfile, `kind` about, `from` the path of the file, before the `merge` or `rmdir` row of its folder |
 | Merge two folders | `op` merge, `kind` folder, `from` the folder to empty, `to` the existing target; first a `write` row for the target's `_about.md` (with the lines of the source's that still hold, when it has one), and an `rmfile` row for the source's when it has one |
@@ -80,7 +83,7 @@ Ask after the table, all at once, about what `HYPER-SECOND-BRAIN.md` → "What y
 ## After the apply
 
 - Update the list under "Other top-level folders" in `project.md` when a folder on it was removed or emptied.
-- Edit the Project List so that it agrees with the folders in Projects (`HYPER-SECOND-BRAIN.md` → "Project List"), here not in the same step but once no row waits and after `verify`: the edit is a change no batch made, so the way back turns `dirty` and the next `apply` waits for a commit. After an `undo`, edit it back.
+- Edit the Project List so that it agrees with the project folders (`HYPER-SECOND-BRAIN.md` → "Project List"), here not in the same step but once no row waits and after `verify`: the edit is a change no batch made, so the way back turns `dirty` and the next `apply` waits for a commit. After an `undo`, edit it back.
 - Then run `scan` again and compare its signs with the first scan.
 - Tell the user about links the script could not repair (inside documents and canvases) and about unresolved and ambiguous links, by note name only.
 - Keep the work folder until the user says the result is fine; `finish` removes it, and `undo` takes the last batch back until then.

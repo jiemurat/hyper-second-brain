@@ -3,7 +3,7 @@ name: hsb-distill
 description: Marks the main points of the user's notes in layers, so that the gist of each shows at a glance, and summarizes a note. Use it when the user asks to distill, condense, or shorten notes, to bold or highlight their main points or key ideas, to summarize a note or give its gist (also a note named by its subject), to mark the decisions and action items in meeting notes, or to prepare notes for learning a subject or for a piece of work. To find where notes on a subject are or what the vault holds, use hsb-find; to keep the key points of a new article or book, use hsb-capture; to place a note, use hsb-place-an-item; to assemble notes into a draft or a deliverable, use hsb-create; to prepare a note for other readers, use hsb-share.
 license: MIT
 metadata:
-  version: "1.0.2"
+  version: "2.0.0"
   package: "@jiemurat/hyper-second-brain"
 ---
 
@@ -23,7 +23,7 @@ This skill makes notes quick to use: it marks their main points in layers, marks
 
 `<project>` is the folder where the agent was opened (the project root), or the folder the user names.
 
-1. **Context.** Open `<project>/HYPER-SECOND-BRAIN.md`, then `<project>/hyper-second-brain/project.md`; take the vault path, the folder of each category, the instruction files, and the user's lasting choices, among them the lines "Marking:" and "Favorite problems note:" when they are there. When `project.md` is missing, tell the user, offer `hsb-init`, and stop. Open the note `Project List.md` in the Projects folder, and the favorite problems note when there is one. Done when you hold the folder of each category, the user's projects, and the marking convention or the fact that none is recorded.
+1. **Context.** Open `<project>/HYPER-SECOND-BRAIN.md`, then `<project>/hyper-second-brain/project.md`; take the vault path, the folder of each category, the instruction files, and the user's lasting choices, among them the lines "Marking:" and "Favorite problems note:" when they are there. When `project.md` is missing, tell the user, offer `hsb-init`, and stop. Open the note `Project List.md` in the vault root, and the favorite problems note when there is one. Done when you hold the folder of each category, the user's projects, and the marking convention or the fact that none is recorded.
 2. **Know the request.** Find the notes: the ones the user names; when the user names a subject rather than notes, find them with the steps of `../hsb-find/SKILL.md`, then come back. Decide the job:
    - distill or mark notes: `references/layers.md` → "Distilling a note", and "Meeting notes" for notes of a meeting;
    - summarize a note, or add a summary to it: `references/layers.md` → "The summary";

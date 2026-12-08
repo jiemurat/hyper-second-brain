@@ -31,14 +31,14 @@ function run(script, dir, cmd, args = [], extra = {}) {
 const PDF = Buffer.from([37, 80, 68, 70, 45, 1, 2, 3]);
 const PNG = Buffer.from([137, 80, 78, 71, 1, 2, 3]);
 
-/** A vault with the five PARA folders, loose material, a topic folder, an empty folder, and links of every kind. */
+/** A vault with the four category folders, a project in an area, loose material, a topic folder, an empty folder, and links of every kind. */
 function messy({ git: useGit = true, commit = true } = {}) {
   const dir = tmp('hsb-re-');
   const v = (rel, data) => write(dir, `vault/${rel}`, data);
   v('0 Inbox/Untitled.md', 'Dentist visit on Friday. See [[Kerning basics]].\n');
   v('0 Inbox/scan0001.pdf', PDF);
-  v('1 Projects/Brochure/Plan.md', 'Plan. [[Kerning basics]] [guide](../../Typography/Guide.md) [logo](../../Typography/logo.png)\n');
-  v('1 Projects/Project List.md', '1. Brochure by end of June (Goal: print it; Area: none)\n2. Website by July (Goal: launch it; Area: none)\n');
+  v('2 Areas/Marketing/PROJECTS/Brochure/Plan.md', 'Plan. [[Kerning basics]] [guide](../../../../Typography/Guide.md) [logo](../../../../Typography/logo.png)\n');
+  v('Project List.md', '1. Brochure by end of June (Goal: print it; Area: Marketing)\n2. Website by July (Goal: launch it; Area: Marketing)\n');
   v('2 Areas/Health/Untitled copy.md', 'Dentist visit on Friday. See [[Kerning basics]].\n');
   v('3 Resources/misc/Doc One.pdf', PDF);
   v('3 Resources/misc/Snippets.md', 'Example:\n```\n[x](../../Typography/Guide.md) and [[Untitled]]\n```\n');
@@ -123,18 +123,18 @@ test('scan reports the vault and its signs and writes nothing into the project',
   assert.equal(r.json.signs.find((s) => s.id === 'unresolved-link'), undefined, 'links in code blocks are not links');
 });
 
-test('scan names the first-level folders whose names break the letter-case rule, with the name the rule gives', () => {
+test('scan names the project folders and first-level folders whose names break the letter-case rule, with the name the rule gives', () => {
   const p = messy();
-  for (const rel of ['1 Projects/WEBSITE/Drafts/a.md', '2 Areas/health stuff/a.md', '2 Areas/FINANCE/a.md', '2 Areas/Team leadership/a.md',
+  for (const rel of ['2 Areas/Marketing/PROJECTS/WEBSITE/Drafts/a.md', '2 Areas/health stuff/a.md', '2 Areas/FINANCE/a.md', '2 Areas/Team leadership/a.md',
     '3 Resources/Typography/a.md', '3 Resources/event venues/a.md', '3 Resources/日本語/a.md', '4 Archives/Old Project/a.md']) write(p.dir, `vault/${rel}`, 'x\n');
   const sign = scan(p).json.signs.find((s) => s.id === 'name-case');
-  assert.deepEqual(sign.items.sort(), ['1 Projects/Brochure -> BROCHURE', '2 Areas/FINANCE -> Finance', '2 Areas/health stuff -> Health stuff',
+  assert.deepEqual(sign.items.sort(), ['2 Areas/FINANCE -> Finance', '2 Areas/Marketing/PROJECTS/Brochure -> BROCHURE', '2 Areas/health stuff -> Health stuff',
     '3 Resources/Typography -> typography']);
 });
 
 test('a vault whose folder names follow the letter-case rule gives no name-case sign', () => {
   const p = messy();
-  fs.renameSync(path.join(vaultOf(p), '1 Projects', 'Brochure'), path.join(vaultOf(p), '1 Projects', 'BROCHURE'));
+  fs.renameSync(path.join(vaultOf(p), '2 Areas/Marketing/PROJECTS', 'Brochure'), path.join(vaultOf(p), '2 Areas/Marketing/PROJECTS', 'BROCHURE'));
   assert.equal(scan(p).json.signs.find((s) => s.id === 'name-case'), undefined);
 });
 
@@ -148,11 +148,11 @@ test('after the user keeps the folder names, scan gives no name-case sign', () =
 test('scan names files that share a name and differ in content, and not plain duplicates', () => {
   const p = messy();
   write(p.dir, 'vault/Papers/Invoice 2026-09.pdf', Buffer.from('one'));
-  write(p.dir, 'vault/1 Projects/Brochure/Invoice 2026-09.pdf', Buffer.from('two!'));
+  write(p.dir, 'vault/2 Areas/Marketing/PROJECTS/Brochure/Invoice 2026-09.pdf', Buffer.from('two!'));
   write(p.dir, 'vault/Papers/Same.pdf', Buffer.from('twin'));
-  write(p.dir, 'vault/1 Projects/Brochure/Same.pdf', Buffer.from('twin'));
+  write(p.dir, 'vault/2 Areas/Marketing/PROJECTS/Brochure/Same.pdf', Buffer.from('twin'));
   const sign = scan(p).json.signs.find((s) => s.id === 'same-name');
-  assert.deepEqual(sign.items.map((i) => i.split(' / ').sort().join(' / ')), ['1 Projects/Brochure/Invoice 2026-09.pdf / Papers/Invoice 2026-09.pdf']);
+  assert.deepEqual(sign.items.map((i) => i.split(' / ').sort().join(' / ')), ['2 Areas/Marketing/PROJECTS/Brochure/Invoice 2026-09.pdf / Papers/Invoice 2026-09.pdf']);
 });
 
 test('cards come in batches with the opening text of notes and no text of documents', () => {
@@ -308,8 +308,8 @@ test('apply moves what the rows say, repairs the links, and changes nothing else
   for (const rel of ['3 Resources/typography/Guide.md', '3 Resources/typography/Kerning basics.md', '3 Resources/typography/logo.png',
     '2 Areas/Health/Dentist visit.md', '3 Resources/misc/scan0001.pdf', '0 Inbox/Loose.md']) assert.ok(has(p, rel), rel);
   // the links
-  assert.equal(read(p, '1 Projects/Brochure/Plan.md'),
-    'Plan. [[Kerning basics]] [guide](<../../3 Resources/typography/Guide.md>) [logo](<../../3 Resources/typography/logo.png>)\n');
+  assert.equal(read(p, '2 Areas/Marketing/PROJECTS/Brochure/Plan.md'),
+    'Plan. [[Kerning basics]] [guide](<../../../../3 Resources/typography/Guide.md>) [logo](<../../../../3 Resources/typography/logo.png>)\n');
   assert.equal(read(p, '3 Resources/typography/Guide.md'),
     '# Guide\nSee [[Kerning basics]] and [[Dentist visit]]. ![[logo.png]] [pdf](<../misc/Doc One.pdf>)\n');
   assert.equal(r.json.linksRepaired, 4);
@@ -350,7 +350,7 @@ test('a link by path, a link of a note that moves, and a link of two notes that 
 function obsidianAbove(notes, { ignorecase = true } = {}) {
   const dir = tmp('hsb-re-');
   write(dir, '.obsidian/app.json', '{}\n');
-  for (const f of ['0 Inbox', '1 Projects', '2 Areas', '3 Resources', '4 Archives']) fs.mkdirSync(path.join(dir, 'vault', f), { recursive: true });
+  for (const f of ['0 Inbox', '2 Areas', '3 Resources', '4 Archives']) fs.mkdirSync(path.join(dir, 'vault', f), { recursive: true });
   for (const [rel, text] of Object.entries(notes)) write(dir, `vault/${rel}`, text);
   const r = spawnSync(process.execPath, [SCAFFOLD, '--root', dir, '--json'], { encoding: 'utf8' });
   assert.equal(r.status, 0, r.stdout + r.stderr);
@@ -480,7 +480,7 @@ test('the signs leave out what repeats by design: a year in a title, empty notes
 });
 
 test('a folder that "Lasting choices" marks as not a project gives no project-list sign', () => {
-  const p = obsidianAbove({ '1 Projects/VACANCIES/.keep': '', '1 Projects/ALPHA/Plan.md': 'plan\n', '1 Projects/Project List.md': '1. ALPHA by May (Goal: done; Area: none)\n' });
+  const p = obsidianAbove({ '2 Areas/Work/PROJECTS/VACANCIES/.keep': '', '2 Areas/Work/PROJECTS/ALPHA/Plan.md': 'plan\n', 'Project List.md': '1. ALPHA by May (Goal: done; Area: Work)\n' });
   const items = () => scan(p).json.signs.find((g) => g.id === 'project-list')?.items || [];
   assert.deepEqual(items(), ['folder without an entry: VACANCIES']);
   const project = path.join(p.dir, 'hyper-second-brain/project.md');
@@ -494,11 +494,11 @@ test('a name that is shared by two notes stays ambiguous and is left alone', () 
   git(p.dir, 'add', '-A');
   git(p.dir, 'commit', '-q', '-m', 'twin');
   scan(p);
-  const before = read(p, '1 Projects/Brochure/Plan.md');
+  const before = read(p, '2 Areas/Marketing/PROJECTS/Brochure/Plan.md');
   assert.ok(scan(p).json.signs.some((s) => s.id === 'ambiguous-link'));
   const r = applyAll(p, [mkdir('3 Resources/typography'), mv('note', 'Typography/Kerning basics.md', '3 Resources/typography/Kerning basics.md')]);
   assert.equal(r.code, 0, r.out);
-  assert.equal(read(p, '1 Projects/Brochure/Plan.md'), before);
+  assert.equal(read(p, '2 Areas/Marketing/PROJECTS/Brochure/Plan.md'), before);
 });
 
 test('a Markdown document is moved but never edited; its links are reported', () => {
@@ -677,11 +677,11 @@ test('scan, cards and plan leave the vault exactly as it was', () => {
 test('--allow-emoji lets a row name a folder with an emoji when the user asked for it', () => {
   const p = messy();
   scan(p);
-  plan(p, [mkdir('1 Projects/\u{1F3AF} Website')]);
+  plan(p, [mkdir('3 Resources/\u{1F3AF} Website')]);
   assert.equal(re(p, 'plan').code, 1);
   assert.equal(re(p, 'plan', ['--allow-emoji']).code, 0);
   assert.equal(re(p, 'apply', ['--rows', 'all', '--allow-emoji']).code, 0);
-  assert.ok(has(p, '1 Projects/\u{1F3AF} Website'));
+  assert.ok(has(p, '3 Resources/\u{1F3AF} Website'));
 });
 
 test('the default work folder is outside the project and the vault', () => {
@@ -972,7 +972,7 @@ const localToday = () => {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 };
 
-test('inbox plans the whole Inbox into a dated Archives folder; apply moves it, the _about.md stays, undo takes it all back', () => {
+test('inbox plans the whole Inbox into a folder of the day folder in Archives; apply moves it, the _about.md stays, undo takes it all back', () => {
   const p = messy();
   write(p.dir, 'vault/0 Inbox/_about.md', '# Inbox\n\n## Purpose\nNew items wait here.\n');
   write(p.dir, 'vault/0 Inbox/Clippings/one.md', 'A clipping.\n');
@@ -981,12 +981,14 @@ test('inbox plans the whole Inbox into a dated Archives folder; apply moves it, 
   const before = snapshot(vaultOf(p));
   const r = re(p, 'inbox', ['--json']);
   assert.equal(r.code, 0, r.out);
-  const target = `4 Archives/Inbox ${localToday()}`;
+  const day = `4 Archives/${localToday()}`;
+  const target = `${day}/Inbox`;
   assert.equal(r.json.target, target);
   assert.equal(r.json.items, 3);
   assert.equal(r.json.wayBack.state, 'clean');
   const rows = JSON.parse(fs.readFileSync(r.json.plan, 'utf8'));
   assert.deepEqual(rows.map((x) => [x.op, x.kind, x.from, x.to]), [
+    ['mkdir', 'folder', undefined, day],
     ['mkdir', 'folder', undefined, target],
     ['move', 'folder', '0 Inbox/Clippings', `${target}/Clippings`],
     ['move', 'note', '0 Inbox/Untitled.md', `${target}/Untitled.md`],
@@ -1005,13 +1007,13 @@ test('inbox plans the whole Inbox into a dated Archives folder; apply moves it, 
 
 test('inbox takes --name and --reason, reuses an existing folder, and refuses a name the folder already holds', () => {
   const p = messy();
-  write(p.dir, 'vault/4 Archives/Inbox spring/old.md', 'Old.\n');
+  write(p.dir, `vault/4 Archives/${localToday()}/Inbox spring/old.md`, 'Old.\n');
   let r = re(p, 'inbox', ['--name', 'Inbox spring', '--reason', "Inbox butunlay arxivga", '--json']);
   assert.equal(r.code, 0, r.out);
   assert.equal(r.json.created, false);
   const rows = JSON.parse(fs.readFileSync(r.json.plan, 'utf8'));
   assert.ok(rows.every((x) => x.op === 'move' && x.reason === 'Inbox butunlay arxivga'));
-  write(p.dir, 'vault/4 Archives/Inbox spring/Untitled.md', 'Taken.\n');
+  write(p.dir, `vault/4 Archives/${localToday()}/Inbox spring/Untitled.md`, 'Taken.\n');
   r = re(p, 'inbox', ['--name', 'Inbox spring']);
   assert.equal(r.code, 1);
   assert.match(r.out, /already holds Untitled\.md/);
@@ -1031,7 +1033,7 @@ test('inbox refuses while a batch is not finished, and an empty Inbox has nothin
   assert.equal(e.json.status, 'empty');
 });
 
-test('restart plans the four category folders into one dated archive; the list, the _about.md files, Archives and the rest stay; undo takes it back', () => {
+test('restart plans the category folders into one folder of the day folder in Archives; the list, the _about.md files, Archives and the rest stay; undo takes it back', () => {
   const p = messy();
   write(p.dir, 'vault/2 Areas/_about.md', '# Areas\n\n## Purpose\nResponsibilities.\n');
   write(p.dir, 'vault/4 Archives/Old project/notes.md', 'Old.\n');
@@ -1040,19 +1042,20 @@ test('restart plans the four category folders into one dated archive; the list, 
   const before = snapshot(vaultOf(p));
   const r = re(p, 'restart', ['--json']);
   assert.equal(r.code, 0, r.out);
-  const target = `4 Archives/Archive ${localToday()}`;
+  const day = `4 Archives/${localToday()}`;
+  const target = `${day}/Vault`;
   assert.equal(r.json.target, target);
-  assert.deepEqual(r.json.folders, { '0 Inbox': 2, '1 Projects': 1, '2 Areas': 1, '3 Resources': 2 });
+  assert.deepEqual(r.json.folders, { '0 Inbox': 2, '2 Areas': 2, '3 Resources': 2 });
   assert.equal(r.json.items, 6);
   const rows = JSON.parse(fs.readFileSync(r.json.plan, 'utf8'));
-  assert.deepEqual(rows.filter((x) => x.op === 'mkdir').map((x) => x.to), [target, `${target}/0 Inbox`, `${target}/1 Projects`, `${target}/2 Areas`, `${target}/3 Resources`]);
-  assert.ok(rows.some((x) => x.from === '1 Projects/Brochure' && x.to === `${target}/1 Projects/Brochure`));
+  assert.deepEqual(rows.filter((x) => x.op === 'mkdir').map((x) => x.to), [day, target, `${target}/0 Inbox`, `${target}/2 Areas`, `${target}/3 Resources`]);
+  assert.ok(rows.some((x) => x.from === '2 Areas/Marketing' && x.to === `${target}/2 Areas/Marketing`));
   assert.ok(!rows.some((x) => /Project List|_about\.md|Old project|Typography|Loose/.test(x.from || '')));
   assert.deepEqual(snapshot(vaultOf(p)), before, 'restart writes nothing into the vault');
   assert.equal(re(p, 'plan').code, 0);
   const a = re(p, 'apply', ['--rows', 'all', '--json']);
   assert.equal(a.code, 0, a.out);
-  assert.deepEqual(fs.readdirSync(path.join(vaultOf(p), '1 Projects')), ['Project List.md']);
+  assert.ok(has(p, 'Project List.md'), 'the Project List stays in the vault root');
   assert.deepEqual(fs.readdirSync(path.join(vaultOf(p), '2 Areas')), ['_about.md']);
   assert.ok(has(p, `${target}/0 Inbox/scan0001.pdf`) && has(p, `${target}/3 Resources/misc/Doc One.pdf`) && has(p, '4 Archives/Old project/notes.md') && has(p, 'Loose.md'));
   assert.equal(re(p, 'verify').code, 0);
@@ -1062,7 +1065,7 @@ test('restart plans the four category folders into one dated archive; the list, 
 
 test('restart refuses an existing folder and an unfinished batch, and an empty vault has nothing to archive', () => {
   const p = messy();
-  write(p.dir, `vault/4 Archives/Archive ${localToday()}/x.md`, 'Taken.\n');
+  write(p.dir, `vault/4 Archives/${localToday()}/Vault/x.md`, 'Taken.\n');
   let r = re(p, 'restart');
   assert.equal(r.code, 1);
   assert.match(r.out, /already exists/);
@@ -1113,4 +1116,19 @@ test('an Inbox archive with the _about.md rows the agent appends: plan, apply, v
   assert.deepEqual(fs.readdirSync(path.join(vaultOf(p), '0 Inbox')), ['_about.md']);
   assert.equal(re(p, 'undo').code, 0);
   assert.deepEqual(snapshot(vaultOf(p)), before);
+});
+
+test('scan names the items that sit directly in Archives instead of in a day folder; the day folders and _about.md are right', () => {
+  const p = messy();
+  write(p.dir, `vault/4 Archives/${localToday()}/OLD SITE (Marketing)/a.md`, 'Old.\n');
+  write(p.dir, 'vault/4 Archives/_about.md', '# Archives\n\n## Purpose\nInactive material.\n');
+  let r = re(p, 'scan', ['--json']);
+  assert.equal(r.code, 0, r.out);
+  assert.equal(r.json.signs.find((s) => s.id === 'archive-place'), undefined, r.out);
+  write(p.dir, 'vault/4 Archives/Old project/notes.md', 'Old.\n');
+  write(p.dir, 'vault/4 Archives/loose note.md', 'Old.\n');
+  const notDay = `${localToday().slice(0, 4)}-13-40`;
+  write(p.dir, `vault/4 Archives/${notDay}/x.md`, 'Not a day.\n');
+  r = re(p, 'scan', ['--json']);
+  assert.deepEqual(r.json.signs.find((s) => s.id === 'archive-place').items, [notDay, 'loose note.md', 'Old project'].map((n) => `4 Archives/${n}`));
 });

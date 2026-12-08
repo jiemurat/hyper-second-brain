@@ -503,7 +503,6 @@ const inlineTags = (body) => [...maskCode(body).matchAll(INLINE_TAG)].map((m) =>
 
 /** Each Markdown file of the vault: {path, note, excluded: reason | null}. */
 function notesOf(ctx, std) {
-  const projects = ctx.folders.Projects;
   const notes = [];
   for (const p of walk(ctx.vaultDir).filter((f) => /\.md$/i.test(f)).sort(lt)) {
     const name = posix.basename(p);
@@ -512,7 +511,7 @@ function notesOf(ctx, std) {
     let excluded = null;
     if (name === ABOUT) excluded = 'folder about file';
     else if (INSTRUCTION_FILES.includes(name)) excluded = 'instruction file';
-    else if (projects && p === `${projects}/${LIST}`) excluded = 'Project List';
+    else if (p === LIST) excluded = 'Project List';
     else if (/\.excalidraw\.md$/i.test(name) || note.entries.some((e) => e.key === 'excalidraw-plugin')) excluded = 'Excalidraw drawing';
     else if (ctx.ob.templates.some((t) => under(p, t))) excluded = 'templates folder';
     else if (std && std.excluded.some((x) => under(key(p), key(x)))) excluded = 'excluded by the standard';

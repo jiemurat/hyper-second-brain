@@ -3,7 +3,7 @@ name: hsb-create
 description: Turns the user's saved notes into finished work, prepares focused work on a project, and keeps a "Where I left off" note for each project. Use it when the user asks what to work on or is about to focus on a project, goes offline, ends or resumes a work session on a project, wants help producing a report, presentation, proposal, plan, or event, wants an outline of their notes before writing, keeps asking for more material when a piece should be finished, finishes or shares a piece worth reusing, or brings back feedback on their work. To see where a project stands without working on it, or when the user is stuck on a piece of work, use hsb-find; to start, shrink, or finish a project or review the list, use hsb-projects; to mark or summarize a note, use hsb-distill; to prepare a note for other readers, use hsb-share.
 license: MIT
 metadata:
-  version: "1.0.2"
+  version: "2.0.0"
   package: "@jiemurat/hyper-second-brain"
 ---
 
@@ -24,7 +24,7 @@ This skill puts the vault to work: it prepares focused work on a project, helps 
 
 `<project>` is the folder where the agent was opened (the project root), or the folder the user names.
 
-1. **Context.** Open `<project>/HYPER-SECOND-BRAIN.md`, then `<project>/hyper-second-brain/project.md`; take the vault path, the folder of each category, the instruction files, and the user's lasting choices. When `project.md` is missing, tell the user, offer `hsb-init`, and stop. Open the note `Project List.md` in the Projects folder. Done when you hold the folder of each category and the Project List, or know that there is none.
+1. **Context.** Open `<project>/HYPER-SECOND-BRAIN.md`, then `<project>/hyper-second-brain/project.md`; take the vault path, the folder of each category, the instruction files, and the user's lasting choices. When `project.md` is missing, tell the user, offer `hsb-init`, and stop. Open the note `Project List.md` in the vault root. Done when you hold the folder of each category and the Project List, or know that there is none.
 2. **Know the request.** Name the project or projects the request is about: the ones the user names, or the top of the Project List. Decide the job:
    - what to work on, focus on a project, online or offline, or the return to a project: `references/focus.md` → "Preparing focused work";
    - more material, ideas, or the finishing of a piece: `references/focus.md` → "Exploring or finishing";
